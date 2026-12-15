@@ -34,7 +34,7 @@ export function Navbar() {
 					KP
 				</Link> */}
 
-				<div className="flex items-center justify-center gap-6 md:gap-8 text-primary-foreground">
+				<div className="flex items-center justify-center gap-6 md:gap-8 text-primary-foreground flex-1">
 					<NavLink
 						href="/"
 						title="Home"

@@ -13,7 +13,7 @@ type Props = {
 	year: number;
 };
 export function NavigationForm({ committee, year }: Props) {
-	const { auth, config } = Route.useRouteContext();
+	const { config } = Route.useRouteContext();
 	const navigate = useNavigate();
 
 	const options = formOptions({
@@ -33,7 +33,6 @@ export function NavigationForm({ committee, year }: Props) {
 		onSubmit: async () => {},
 	});
 
-	if (!auth.userId) return;
 	const committees = Object.values(COMMITTEE).map((c) => ({
 		label: capitalize(c),
 		value: c,
@@ -44,7 +43,7 @@ export function NavigationForm({ committee, year }: Props) {
 
 	return (
 		<form
-			className="flex flex-col gap-7 w-full"
+			className="flex flex-col gap-7 w-full bg-background"
 			onSubmit={(e) => {
 				e.preventDefault();
 				form.handleSubmit();
@@ -53,7 +52,7 @@ export function NavigationForm({ committee, year }: Props) {
 			<form.AppForm>
 				<form.ErrorMap />
 
-				<div className="flex flex-col gap-6 sm:flex-row w-full">
+				<div className="flex flex-col gap-6 sm:flex-row sm:justify-center sm:items-center sm:w-fit sm:mx-auto">
 					<form.AppField
 						name={"committee"}
 						listeners={{

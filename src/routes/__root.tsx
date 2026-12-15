@@ -32,7 +32,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 				content: "width=device-width, initial-scale=1",
 			},
 			{
-				title: "TanStack Start Starter",
+				title: "KP Funds",
 			},
 		],
 		links: [
@@ -82,7 +82,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 					<ClerkProvider>
 						<div className="relative w-full flex flex-col antialiased">
 							<Navbar />
-							<main className="w-full min-h-screen py-8 relative">
+							<main className="w-full min-h-screen py-8 relative container">
 								{children}
 							</main>
 							<Toaster />

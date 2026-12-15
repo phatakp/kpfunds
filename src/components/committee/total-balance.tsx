@@ -1,8 +1,12 @@
+import { ArrowRight } from "lucide-react";
 import { useCommitteeTotals } from "#/client/actions/txn.actions";
-import { useIsMember } from "#/client/actions/users.actions";
+import { useJoinMember } from "#/client/actions/users.actions";
 import { Amount } from "#/components/shared/amount";
 import { normalizeMoney } from "#/lib/utils";
 import type { Committee } from "#/types/enums";
+import { TxnButton } from "@/components/txns/txn-button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
 	Card,
 	CardContent,
@@ -11,16 +15,21 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
-import { TxnButton } from "../txns/txn-button";
 
 type Props = {
 	committee: Committee;
 	year: number;
+	isMember: boolean;
+	isActiveMember: boolean;
 };
-export function TotalBalance({ committee, year }: Props) {
+export function TotalBalance({
+	committee,
+	year,
+	isMember,
+	isActiveMember,
+}: Props) {
 	const { data: totals = [] } = useCommitteeTotals(committee);
-	const { data: isMember } = useIsMember(committee);
-
+	const { mutate: becomeMember } = useJoinMember();
 	const currYear = totals
 		.filter((t) => t.year === year)
 		.sort((a, b) => (a.txnType > b.txnType ? 1 : -1));
@@ -51,8 +60,8 @@ export function TotalBalance({ committee, year }: Props) {
 					/>
 				</CardTitle>
 			</CardHeader>
-			{isMember && (
-				<CardContent className="p-0">
+			<CardContent className="p-0">
+				{isActiveMember && (
 					<div className="flex flex-col gap-2">
 						{currYear.map((t) => (
 							<div
@@ -68,14 +77,14 @@ export function TotalBalance({ committee, year }: Props) {
 							</div>
 						))}
 
-						<div className="flex items-center justify-between bg-muted px-4 py-2">
-							<span className="text-sm text-muted-foreground capitalize">
+						<div className="flex items-center justify-between bg-input/50 px-4 py-2">
+							<span className="text-sm text-secondary-foreground capitalize">
 								{`${year} Balance`}
 							</span>
 							<Amount
 								amount={normalizeMoney(currYearBalance)}
-								className="text-base text-muted-foreground"
-								iconClass="text-muted-foreground size-3"
+								className="text-base text-secondary-foreground"
+								iconClass="text-secondary-foreground size-3"
 							/>
 						</div>
 
@@ -93,9 +102,23 @@ export function TotalBalance({ committee, year }: Props) {
 							</div>
 						))}
 					</div>
-				</CardContent>
-			)}
-			{isMember && (
+				)}
+
+				<div className="px-4">
+					{!isMember && (
+						<Button
+							variant={"success"}
+							onClick={() => becomeMember({ data: { committee } })}
+						>
+							Become a Member <ArrowRight />
+						</Button>
+					)}
+					{isMember && !isActiveMember && (
+						<Badge variant={"destructive"}>Membership Awaiting Approval</Badge>
+					)}
+				</div>
+			</CardContent>
+			{isActiveMember && (
 				<CardFooter>
 					<div className="flex items-center justify-around gap-4">
 						<TxnButton variant={"success"} size={"sm"}>

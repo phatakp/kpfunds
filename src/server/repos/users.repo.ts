@@ -1,6 +1,11 @@
 import { and, asc, eq } from "drizzle-orm";
 import type { DbConnection } from "#/types/common";
-import type { Member, MemberWithUser, UserWithMembership } from "#/types/users";
+import type {
+	Member,
+	MemberWithUser,
+	UserCheck,
+	UserWithMembership,
+} from "#/types/users";
 import {
 	committeeMembers,
 	type DBMember,
@@ -43,19 +48,20 @@ export class UserRepo {
 		tx: DbConnection,
 		data: Pick<DBMember, "committee" | "userId">,
 	) {
-		const [{ user }] = await tx
-			.select({ user: users })
+		const resp = await tx
+			.select({ user: users, isActive: committeeMembers.isActive })
 			.from(users)
 			.innerJoin(committeeMembers, eq(committeeMembers.userId, users.id))
 			.where(
 				and(
 					eq(committeeMembers.committee, data.committee),
 					eq(committeeMembers.userId, data.userId),
-					eq(committeeMembers.isActive, true),
 				),
-			);
-		if (!user) throw new Error("Not an active member");
-		return user as DBUser;
+			)
+			.get();
+		return (resp ? { ...resp.user, isActive: resp.isActive } : undefined) as
+			| UserCheck
+			| undefined;
 	}
 
 	async insertUser(tx: DbConnection, data: DBUser) {

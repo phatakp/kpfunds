@@ -3,11 +3,12 @@ import { TxnSchema } from "#/integrations/zod/txn.schema";
 import {
 	assertActiveMemberMiddleware,
 	baseMiddleware,
+	withMetaLogger,
 } from "@/server/middlewares";
 import { txnService } from "@/server/services/txn.services";
 
 export const getCommitteeTotal = createServerFn({ method: "GET" })
-	.middleware([baseMiddleware])
+	.middleware([baseMiddleware, withMetaLogger("/committee/totals")])
 	.validator(TxnSchema.pick({ committee: true }))
 	.handler(async ({ context, data }) => {
 		try {
@@ -19,7 +20,7 @@ export const getCommitteeTotal = createServerFn({ method: "GET" })
 	});
 
 export const getMemberTotal = createServerFn({ method: "GET" })
-	.middleware([baseMiddleware])
+	.middleware([baseMiddleware, withMetaLogger("/member/totals")])
 	.validator(TxnSchema.pick({ committee: true }))
 	.handler(async ({ context, data }) => {
 		try {
@@ -27,5 +28,17 @@ export const getMemberTotal = createServerFn({ method: "GET" })
 		} catch (error) {
 			console.error(error);
 			throw new Error("Member Total cannot be retrieved");
+		}
+	});
+
+export const getBuildingTotal = createServerFn({ method: "GET" })
+	.middleware([assertActiveMemberMiddleware])
+	.validator(TxnSchema.pick({ committee: true }))
+	.handler(async ({ context, data }) => {
+		try {
+			return await txnService.getBuildingTotals(context.db, data);
+		} catch (error) {
+			console.error(error);
+			throw new Error("Building Total cannot be retrieved");
 		}
 	});

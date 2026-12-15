@@ -1,5 +1,4 @@
 import { useMemberTotals } from "#/client/actions/txn.actions";
-import { useIsMember } from "#/client/actions/users.actions";
 import { normalizeMoney } from "#/lib/utils";
 import type { Committee } from "#/types/enums";
 import { MemberItem } from "./member-item";
@@ -7,11 +6,11 @@ import { MemberItem } from "./member-item";
 type Props = {
 	committee: Committee;
 	year: number;
+	isActiveMember: boolean;
 };
 
-export function MemberList({ committee, year }: Props) {
+export function MemberList({ committee, year, isActiveMember }: Props) {
 	const { data: totals = [] } = useMemberTotals(committee);
-	const { data: isMember } = useIsMember(committee);
 	const grouped = Object.groupBy(totals, (t) => t.userId);
 	const users = Object.entries(grouped).map(([key, items]) => ({
 		userId: key,
@@ -24,13 +23,15 @@ export function MemberList({ committee, year }: Props) {
 	}));
 
 	return (
-		<div className="flex flex-col gap-6 w-full">
-			<h2 className="title text-xl">Active Member List</h2>
-			<div className="flex flex-col gap-4 w-full">
+		<div className="flex flex-col gap-6 w-full bg-background">
+			<h2 className="title text-xl">
+				Active Member {isActiveMember ? "Balances" : "List"}
+			</h2>
+			<div className="grid md:grid-cols-2 gap-4 w-full">
 				{users.map((user) => (
 					<MemberItem
 						user={user}
-						isMember={!!isMember}
+						isMember={isActiveMember}
 						key={user.userId}
 						committee={committee}
 						year={year}

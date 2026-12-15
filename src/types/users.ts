@@ -6,6 +6,9 @@ export type Member = Omit<DBMember, "createdAt" | "updatedAt">;
 export type UserWithMembership = DBUser & {
 	members: Member[];
 };
+export type UserCheck = DBUser & {
+	isActive: boolean;
+};
 export type MemberWithUser = Member & {
 	user: ShortUser;
 };

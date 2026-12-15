@@ -32,7 +32,7 @@ export const assertActiveMemberMiddleware = createMiddleware({
 	.validator(TxnSchema.pick({ committee: true }))
 	.server(async ({ next, context, data }) => {
 		const member = await isMemberActive({ data });
-		if (!member) throw new Error("Not Active Committee Member");
+		if (!member?.isActive) throw new Error("Not Active Committee Member");
 		return next({ context });
 	});
 

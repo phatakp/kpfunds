@@ -12,6 +12,10 @@ export class TxnService {
 	async getMemberTotals(tx: DbConnection, data: Pick<DBTxn, "committee">) {
 		return this._repo.memberTotals(tx, data);
 	}
+
+	async getBuildingTotals(tx: DbConnection, data: Pick<DBTxn, "committee">) {
+		return this._repo.buildingTotals(tx, data);
+	}
 }
 
 export const txnService = new TxnService();
