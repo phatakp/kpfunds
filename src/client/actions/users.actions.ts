@@ -1,0 +1,95 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { isMemberOptions, USER_KEYS } from "#/client/queries/users.queries";
+import { useModal } from "#/components/ui/modal";
+import { errorToast, successToast } from "#/components/ui/toast";
+import {
+	insertMembership,
+	insertProfile,
+	updateMembership,
+} from "#/server/functions/users.fn";
+import type { Committee } from "#/types/enums";
+import type { UserWithMembership } from "#/types/users";
+
+export function useIsMember(committee: Committee) {
+	return useQuery(isMemberOptions(committee));
+}
+
+export function useCreateProfile() {
+	const queryClient = useQueryClient();
+	const { modalId, closeModal } = useModal();
+	return useMutation({
+		mutationFn: insertProfile,
+		onMutate: async (variables) => {
+			// 1) Cancel in-flight refetches to prevent race conditions
+			await queryClient.cancelQueries({
+				queryKey: USER_KEYS.all,
+			});
+			// 2) Snapshot the previous state (for rollback)
+			const previousUsers = queryClient.getQueryData<UserWithMembership[]>([
+				"users",
+			]);
+			// 3) Optimistically update the cache
+			queryClient.setQueryData(["users"], (old?: UserWithMembership[]) =>
+				old
+					? [
+							{
+								...variables.data,
+								flatId: `${variables.data.building}-${variables.data.flat}`,
+								members: [],
+							},
+
+							...old,
+						]
+					: undefined,
+			);
+			return { previousUsers };
+		},
+		onSettled: () => {
+			return queryClient.invalidateQueries({
+				queryKey: USER_KEYS.all,
+			});
+		},
+		onError: (error, _, context) => {
+			errorToast("Error", error.message ?? "Could not process request");
+			queryClient.setQueryData(["users"], context?.previousUsers);
+		},
+		onSuccess: () => {
+			closeModal(modalId);
+			successToast(`Profile created successfully`);
+		},
+	});
+}
+
+export function useJoinMember() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: insertMembership,
+
+		onError: (error) => {
+			errorToast("Error", error.message ?? "Could not process request");
+		},
+		onSuccess: () => {
+			queryClient.invalidateQueries({
+				queryKey: USER_KEYS.members,
+			});
+			successToast(`Membership requested successfully`);
+		},
+	});
+}
+
+export function useUpdateMember() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: updateMembership,
+
+		onError: (error) => {
+			errorToast("Error", error.message ?? "Could not process request");
+		},
+		onSuccess: () => {
+			queryClient.invalidateQueries({
+				queryKey: USER_KEYS.members,
+			});
+			successToast(`Membership updated successfully`);
+		},
+	});
+}

@@ -1,0 +1,17 @@
+import type { DBTxn } from "#/db/schema";
+import { TxnRepo } from "#/server/repos/txn.repo";
+import type { DbConnection } from "#/types/common";
+
+export class TxnService {
+	_repo = new TxnRepo();
+
+	async getCommitteeTotals(tx: DbConnection, data: Pick<DBTxn, "committee">) {
+		return this._repo.committeeTotals(tx, data);
+	}
+
+	async getMemberTotals(tx: DbConnection, data: Pick<DBTxn, "committee">) {
+		return this._repo.memberTotals(tx, data);
+	}
+}
+
+export const txnService = new TxnService();
