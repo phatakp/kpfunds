@@ -1,23 +1,37 @@
+import { auth } from "@clerk/tanstack-react-start/server";
 import {
 	and,
+	asc,
 	DrizzleQueryError,
+	desc,
 	eq,
+	exists,
+	getTableColumns,
+	gt,
 	gte,
 	isNull,
+	like,
 	not,
+	or,
+	type SQL,
 	sql,
 	sum,
 } from "drizzle-orm";
+import type z4 from "zod/v4";
 import {
 	type DBTxn,
+	donationItemBookings,
+	donationItems,
 	donations,
 	flats,
 	residents,
 	transactions,
 	users,
 } from "#/db/schema";
-import { TXN_TYPE } from "#/lib/constants";
+import type { TxnFilterSchema } from "#/integrations/zod/txn.schema";
+import { PAGE_SIZE, TXN_TYPE } from "#/lib/constants";
 import type { DbConnection } from "#/types/common";
+import type { BookingWithItem, TxnPage } from "#/types/txns";
 import { ConfigRepo } from "./config.repo";
 
 export class TxnRepo {
@@ -53,6 +67,47 @@ export class TxnRepo {
 			);
 
 		return tx.$with("ledger").as(txns);
+	}
+
+	buildBaseDonations(tx: DbConnection, data: z4.infer<typeof TxnFilterSchema>) {
+		// 1. CTE: Aggregate 1-to-many bookings + their 1-to-1 item details per donation
+		return tx.$with("bookings_by_donation").as(
+			tx
+				.select({
+					donationId: donationItemBookings.donationId,
+					bookings: sql<BookingWithItem[]>`
+        coalesce(
+          json_group_array(
+            json_object(
+              'id', ${donationItemBookings.id},
+              'quantity', ${donationItemBookings.quantity},
+              'amountPaise', ${donationItemBookings.amountPaise},
+              'item', json_object(
+                'id', ${donationItems.id},
+                'name', ${donationItems.name},
+                'pricePaise', ${donationItems.pricePaise}
+              )
+            )
+          ),
+          '[]'
+        )
+      `
+						.mapWith((val) => JSON.parse(val) as BookingWithItem[])
+						.as("bookings"),
+				})
+				.from(donationItemBookings)
+				.innerJoin(
+					donationItems,
+					eq(donationItemBookings.itemId, donationItems.id),
+				)
+				.where(
+					and(
+						eq(donationItems.committee, data.committee),
+						eq(donationItems.year, data.year),
+					),
+				)
+				.groupBy(donationItemBookings.donationId),
+		);
 	}
 
 	async committeeTotals(tx: DbConnection, data: Pick<DBTxn, "committee">) {
@@ -124,5 +179,144 @@ export class TxnRepo {
 				),
 			)
 			.groupBy(ledger.building, ledger.year);
+	}
+
+	async getTransactions(
+		tx: DbConnection,
+		filters: z4.infer<typeof TxnFilterSchema>,
+	) {
+		try {
+			const bookingsByDonation = this.buildBaseDonations(tx, filters);
+			const { userId } = await auth();
+			const page = Math.max(1, filters.page);
+			const pageSize = PAGE_SIZE;
+			const offset = (page - 1) * pageSize;
+			const searchPattern = filters.query?.trim()
+				? `%${filters.query.trim()}%`
+				: undefined;
+
+			// Shared WHERE conditions for both data and count queries
+			const whereClause = and(
+				filters.committee
+					? eq(transactions.committee, filters.committee)
+					: undefined,
+				filters.year ? eq(transactions.year, filters.year) : undefined,
+				filters.txnType ? eq(transactions.txnType, filters.txnType) : undefined,
+				filters.building && filters.txnType === TXN_TYPE.DONATION
+					? eq(flats.building, filters.building)
+					: filters.txnType === TXN_TYPE.TRANSFER
+						? gt(transactions.amountPaise, 0)
+						: undefined,
+				filters.donationType && filters.txnType === TXN_TYPE.DONATION
+					? eq(donations.type, filters.donationType)
+					: filters.txnType === TXN_TYPE.TRANSFER
+						? gt(transactions.amountPaise, 0)
+						: undefined,
+				filters.mine && userId
+					? eq(transactions.userId, userId)
+					: filters.txnType === TXN_TYPE.TRANSFER
+						? gt(transactions.amountPaise, 0)
+						: undefined,
+				filters.userId
+					? eq(transactions.userId, filters.userId)
+					: filters.txnType === TXN_TYPE.TRANSFER
+						? gt(transactions.amountPaise, 0)
+						: undefined,
+
+				// Search across resident name, external donor name, or transaction remarks/description
+				searchPattern
+					? or(
+							like(residents.name, searchPattern),
+							like(residents.flatId, searchPattern),
+							like(transactions.description, searchPattern),
+						)
+					: filters.txnType === TXN_TYPE.TRANSFER
+						? gt(transactions.amountPaise, 0)
+						: undefined,
+
+				// Filter transactions containing a specific donation item
+				filters.donationItemId
+					? exists(
+							tx
+								.select({ one: sql`1` })
+								.from(donationItemBookings)
+								.where(
+									and(
+										eq(donationItemBookings.donationId, donations.txnId),
+										eq(donationItemBookings.itemId, filters.donationItemId),
+									),
+								),
+						)
+					: filters.txnType === TXN_TYPE.TRANSFER
+						? gt(transactions.amountPaise, 0)
+						: undefined,
+			);
+
+			const orderClauses: SQL[] = [];
+			if (filters.building) {
+				orderClauses.push(asc(flats.building), asc(flats.flatNumber));
+			}
+			orderClauses.push(desc(transactions.date), desc(transactions.createdAt));
+
+			// Execute data query and total count query in parallel
+			const [items, [{ total, totalAmt }]] = await Promise.all([
+				tx
+					.with(bookingsByDonation)
+					.select({
+						...getTableColumns(transactions),
+						donation: donations,
+						user: users,
+						resident: residents,
+						flat: flats,
+						bookings: sql<
+							BookingWithItem[]
+						>`coalesce(${bookingsByDonation.bookings}, '[]')`.mapWith((val) =>
+							typeof val === "string"
+								? (JSON.parse(val) as BookingWithItem[])
+								: val,
+						),
+					})
+					.from(transactions)
+					.innerJoin(users, eq(transactions.userId, users.id))
+					.leftJoin(donations, eq(transactions.id, donations.txnId))
+					.leftJoin(residents, eq(donations.residentId, residents.id))
+					.leftJoin(flats, eq(residents.flatId, flats.id))
+					.leftJoin(
+						bookingsByDonation,
+						eq(donations.txnId, bookingsByDonation.donationId),
+					)
+					.where(whereClause)
+					.orderBy(...orderClauses)
+					.limit(pageSize)
+					.offset(offset),
+
+				tx
+					.select({
+						total: sql<number>`count(*)`,
+						totalAmt: sql<number>`coalesce(sum(transactions.amount),0)`,
+					})
+					.from(transactions)
+					.innerJoin(users, eq(transactions.userId, users.id))
+					.leftJoin(donations, eq(transactions.id, donations.txnId))
+					.leftJoin(residents, eq(donations.residentId, residents.id))
+					.leftJoin(flats, eq(residents.flatId, flats.id))
+					.where(whereClause),
+			]);
+
+			return {
+				items,
+				total,
+				totalAmt,
+				page,
+				pageSize,
+				totalPages: Math.ceil(total / pageSize),
+			} as TxnPage;
+		} catch (err) {
+			if (err instanceof DrizzleQueryError) {
+				console.error({ error: err.cause, message: err.message });
+			}
+			console.error(err);
+			throw new Error("Error in transactions");
+		}
 	}
 }

@@ -45,7 +45,29 @@ export const Route = createFileRoute("/$committee/$year/")({
 
 function RouteComponent() {
 	const { committee, year } = Route.useParams();
-	const { isActiveMember, isMember } = Route.useRouteContext();
+	const { isActiveMember, isMember, auth } = Route.useRouteContext();
+	if (!auth.userId || !isMember)
+		return (
+			<Background className="items-start w-full">
+				<div className="flex flex-col items-center justify-center gap-8 px-4">
+					<h1 className="capitalize title">
+						{committee}-{year}
+					</h1>
+					<TotalBalance
+						committee={committee}
+						year={year}
+						isMember={isMember}
+						isActiveMember={isActiveMember}
+					/>
+					<MemberList
+						committee={committee}
+						year={year}
+						isActiveMember={isActiveMember}
+						className="md:grid-cols-3"
+					/>
+				</div>
+			</Background>
+		);
 
 	return (
 		<Background className="items-start w-full">

@@ -57,7 +57,10 @@ export function NavigationForm({ committee, year }: Props) {
 						name={"committee"}
 						listeners={{
 							onChange: ({ value }) =>
-								navigate({ to: ".", params: { committee: value, year } }),
+								navigate({
+									to: ".",
+									params: (old) => ({ ...old, committee: value }),
+								}),
 						}}
 					>
 						{(field) => (
@@ -75,7 +78,7 @@ export function NavigationForm({ committee, year }: Props) {
 							onChange: ({ value }) =>
 								navigate({
 									to: ".",
-									params: { committee, year: Number(value) },
+									params: (old) => ({ ...old, year: Number(value) }),
 								}),
 						}}
 					>

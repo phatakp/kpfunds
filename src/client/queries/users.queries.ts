@@ -8,8 +8,9 @@ import type { Committee } from "#/types/enums";
 
 export const USER_KEYS = {
 	all: ["users"] as const,
-	members: ["users", "members"] as const,
-	isMember: (committee: Committee) => ["users", "members", committee] as const,
+	members: (committee: Committee) => ["users", "members", committee] as const,
+	isMember: (committee: Committee) =>
+		["users", "is-member", committee] as const,
 };
 
 export const allUserOptions = () =>
@@ -18,10 +19,18 @@ export const allUserOptions = () =>
 		queryFn: getAllUsers,
 	});
 
-export const allMemberOptions = () =>
+export const allMemberOptions = (committee: Committee, userId?: string) =>
 	queryOptions({
-		queryKey: USER_KEYS.members,
-		queryFn: getAllMembers,
+		queryKey: USER_KEYS.members(committee),
+		queryFn: async () => {
+			return (await getAllMembers({ data: { committee } }))
+				.filter((m) => (userId ? m.userId !== userId : m))
+				.filter((m) => !m.user.name.toLowerCase().includes("unknown"))
+				.map((m) => ({
+					label: `${m.user.name} (${m.user.flatId})`,
+					value: m.userId,
+				}));
+		},
 	});
 
 export const isMemberOptions = (committee: Committee) =>

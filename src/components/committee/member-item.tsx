@@ -59,7 +59,7 @@ export function MemberItem({ user, isMember, committee, year }: Props) {
 			</Modal>
 		);
 	return (
-		<Item variant={"default"} size="sm" className="w-full">
+		<Item variant={"outline"} size="sm" className="w-full">
 			<ItemMedia>
 				<Badge>{user.flat}</Badge>
 			</ItemMedia>

@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { TxnSchema } from "#/integrations/zod/txn.schema";
+import { TxnFilterSchema, TxnSchema } from "#/integrations/zod/txn.schema";
 import {
 	assertActiveMemberMiddleware,
 	baseMiddleware,
@@ -40,5 +40,17 @@ export const getBuildingTotal = createServerFn({ method: "GET" })
 		} catch (error) {
 			console.error(error);
 			throw new Error("Building Total cannot be retrieved");
+		}
+	});
+
+export const getTransactions = createServerFn({ method: "GET" })
+	.middleware([baseMiddleware, withMetaLogger("/transactions")])
+	.validator(TxnFilterSchema)
+	.handler(async ({ context, data }) => {
+		try {
+			return await txnService.getTransactions(context.db, data);
+		} catch (error) {
+			console.error(error);
+			throw new Error("Transactions cannot be retrieved");
 		}
 	});

@@ -36,7 +36,7 @@ export function NavLink({
 		<>
 			<span
 				className={cn(
-					"font-semibold text-base font-sans text-foreground",
+					"font-semibold text-base font-sans text-foreground hidden md:inline-flex",
 					!isActive && "text-muted-foreground",
 				)}
 			>

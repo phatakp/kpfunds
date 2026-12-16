@@ -22,3 +22,5 @@ export const DONATION_TYPE = {
 	ANNADAAN: "annadaan",
 	ITEMS: "items",
 };
+
+export const PAGE_SIZE = 10;

@@ -3,6 +3,7 @@ import { useCommitteeTotals } from "#/client/actions/txn.actions";
 import { useJoinMember } from "#/client/actions/users.actions";
 import { Amount } from "#/components/shared/amount";
 import { normalizeMoney } from "#/lib/utils";
+import { Route } from "#/routes/__root";
 import type { Committee } from "#/types/enums";
 import { TxnButton } from "@/components/txns/txn-button";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +29,7 @@ export function TotalBalance({
 	isMember,
 	isActiveMember,
 }: Props) {
+	const { auth } = Route.useRouteContext();
 	const { data: totals = [] } = useCommitteeTotals(committee);
 	const { mutate: becomeMember } = useJoinMember();
 	const currYear = totals
@@ -57,6 +59,7 @@ export function TotalBalance({
 						containerClass="justify-start"
 						className="text-background"
 						iconClass="text-background/70"
+						animate
 					/>
 				</CardTitle>
 			</CardHeader>
@@ -105,7 +108,7 @@ export function TotalBalance({
 				)}
 
 				<div className="px-4">
-					{!isMember && (
+					{!!auth.userId && !isMember && (
 						<Button
 							variant={"success"}
 							onClick={() => becomeMember({ data: { committee } })}
@@ -113,7 +116,7 @@ export function TotalBalance({
 							Become a Member <ArrowRight />
 						</Button>
 					)}
-					{isMember && !isActiveMember && (
+					{!!auth.userId && isMember && !isActiveMember && (
 						<Badge variant={"destructive"}>Membership Awaiting Approval</Badge>
 					)}
 				</div>

@@ -1,5 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { isMemberOptions, USER_KEYS } from "#/client/queries/users.queries";
+import {
+	allMemberOptions,
+	isMemberOptions,
+	USER_KEYS,
+} from "#/client/queries/users.queries";
 import { useModal } from "#/components/ui/modal";
 import { errorToast, successToast } from "#/components/ui/toast";
 import {
@@ -12,6 +16,10 @@ import type { UserWithMembership } from "#/types/users";
 
 export function useIsMember(committee: Committee) {
 	return useQuery(isMemberOptions(committee));
+}
+
+export function useGetMemberOptions(committee: Committee, userId?: string) {
+	return useQuery(allMemberOptions(committee, userId));
 }
 
 export function useCreateProfile() {
@@ -68,9 +76,9 @@ export function useJoinMember() {
 		onError: (error) => {
 			errorToast("Error", error.message ?? "Could not process request");
 		},
-		onSuccess: () => {
+		onSuccess: (data) => {
 			queryClient.invalidateQueries({
-				queryKey: USER_KEYS.members,
+				queryKey: USER_KEYS.members(data.committee),
 			});
 			successToast(`Membership requested successfully`);
 		},
@@ -85,9 +93,9 @@ export function useUpdateMember() {
 		onError: (error) => {
 			errorToast("Error", error.message ?? "Could not process request");
 		},
-		onSuccess: () => {
+		onSuccess: (data) => {
 			queryClient.invalidateQueries({
-				queryKey: USER_KEYS.members,
+				queryKey: USER_KEYS.members(data.committee),
 			});
 			successToast(`Membership updated successfully`);
 		},

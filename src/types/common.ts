@@ -17,3 +17,11 @@ export type SelectOption = {
 	label: string;
 	value: string | undefined;
 };
+
+export type PageMeta = {
+	total: number;
+	totalAmt: number;
+	page: number;
+	pageSize: number;
+	totalPages: number;
+};

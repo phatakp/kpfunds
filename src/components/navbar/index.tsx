@@ -1,15 +1,21 @@
-import { ChartAreaIcon, CheckSquareIcon, HomeIcon } from "lucide-react";
+import { Show, UserButton } from "@clerk/tanstack-react-start";
+import { Link, useLocation } from "@tanstack/react-router";
+import { Image } from "@unpic/react";
+import { FingerprintIcon, UserKeyIcon } from "lucide-react";
 import { useIsMember } from "#/client/actions/users.actions";
 import { COMMITTEE } from "#/lib/constants";
 import { cn, getLinks } from "#/lib/utils";
 import { Route } from "#/routes/__root";
-import { ThemeSwitch } from "../ui/theme-switch";
+import { buttonVariants } from "@/components/ui/button";
+import { ThemeSwitch } from "@/components/ui/theme-switch";
 import { NavLink } from "./link";
 
 export function Navbar() {
-	const { config } = Route.useRouteContext();
+	const location = useLocation();
+	const { config, auth } = Route.useRouteContext();
 	const { data: culturalActive } = useIsMember(COMMITTEE.CULTURAL);
 	const { data: templeActive } = useIsMember(COMMITTEE.TEMPLE);
+	const isAdmin = auth.role === "ADMIN";
 
 	const culturalLinks = getLinks(
 		COMMITTEE.CULTURAL,
@@ -34,18 +40,34 @@ export function Navbar() {
 					KP
 				</Link> */}
 
-				<div className="flex items-center justify-center gap-6 md:gap-8 text-primary-foreground flex-1">
+				<div className="flex items-center gap-4 md:gap-8 text-primary-foreground flex-1">
 					<NavLink
 						href="/"
 						title="Home"
-						icon={<HomeIcon className="text-muted-foreground" />}
+						icon={
+							<Image
+								src={"/home.png"}
+								width={32}
+								height={32}
+								alt="logo-1"
+								className="md:hidden"
+							/>
+						}
 					/>
 
 					<NavLink
 						href={`/cultural/${config.activeYear}`}
 						title="Cultural"
 						partial="/cultural/"
-						icon={<CheckSquareIcon className="text-muted-foreground" />}
+						icon={
+							<Image
+								src={"/hindu.png"}
+								width={36}
+								height={36}
+								alt="logo-3"
+								className="md:hidden"
+							/>
+						}
 						isDropdown={culturalLinks.length > 1}
 						dropdownLinks={culturalLinks}
 					/>
@@ -54,12 +76,59 @@ export function Navbar() {
 						href={`/temple/${config.activeYear}`}
 						title="Temple"
 						partial="/temple/"
-						icon={<ChartAreaIcon className="text-muted-foreground" />}
+						icon={
+							<Image
+								src={"/temple.png"}
+								width={40}
+								height={32}
+								alt="logo-2"
+								className="md:hidden pb-1"
+							/>
+						}
 						isDropdown={templeLinks.length > 1}
 						dropdownLinks={templeLinks}
 					/>
+					<div className="flex items-center justify-end gap-4 md:gap-6 text-primary-foreground w-full">
+						<ThemeSwitch />
 
-					<ThemeSwitch />
+						<Show when={"signed-in"}>
+							<UserButton
+								appearance={{
+									elements: {
+										userButtonPopoverActionButton:
+											"bg-primary text-primary-foreground",
+										userButtonPopoverCard: "bg-card",
+										userButtonPopoverMain: "bg-card text-card-foreground",
+									},
+								}}
+							>
+								<UserButton.MenuItems>
+									{isAdmin && (
+										<UserButton.Link
+											label="Admin"
+											labelIcon={<UserKeyIcon />}
+											href="/admin"
+										/>
+									)}
+									<UserButton.Action label="signOut" />
+								</UserButton.MenuItems>
+							</UserButton>
+						</Show>
+
+						<Show when={"signed-out"}>
+							{!location.pathname.endsWith("annadaan") &&
+								!location.pathname.endsWith("items") && (
+									<div className="flex items-center gap-4">
+										<Link
+											to="/sign-in/$"
+											className={cn(buttonVariants({ size: "icon" }))}
+										>
+											<FingerprintIcon />
+										</Link>
+									</div>
+								)}
+						</Show>
+					</div>
 				</div>
 			</nav>
 		</header>

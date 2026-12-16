@@ -18,25 +18,30 @@ export class UserRepo {
 		const user = await tx.query.users.findFirst({
 			where: (t) => eq(t.id, id),
 			with: {
-				members: { columns: { committee: true, isActive: true, userId: true } },
+				members: {
+					columns: { committee: true, isActive: true, userId: true },
+				},
 			},
 		});
-		if (!user) throw new Error("User not found");
+		if (!user) return null;
 		return user as UserWithMembership;
 	}
 
 	async getAllUsers(tx: DbConnection) {
 		const users = await tx.query.users.findMany({
 			with: {
-				members: { columns: { committee: true, isActive: true, userId: true } },
+				members: {
+					columns: { committee: true, isActive: true, userId: true },
+				},
 			},
 			orderBy: (t) => asc(t.name),
 		});
 		return users as UserWithMembership[];
 	}
 
-	async getAllMembers(tx: DbConnection) {
+	async getAllMembers(tx: DbConnection, data: Pick<DBMember, "committee">) {
 		const members = await tx.query.committeeMembers.findMany({
+			where: (t) => eq(t.committee, data.committee),
 			columns: { createdAt: false, updatedAt: false },
 			with: { user: { columns: { name: true, flatId: true } } },
 			orderBy: (t) => asc(t.committee),

@@ -29,16 +29,18 @@ export const getAllMembers = createServerFn({
 	method: "GET",
 })
 	.middleware([assertAuthMiddleware, withMetaLogger("/members")])
-	.handler(async ({ context }) => {
-		return await userService.getAllMembers(context.db);
+	.validator(MemberSchema.pick({ committee: true }))
+	.handler(async ({ context, data }) => {
+		return await userService.getAllMembers(context.db, data);
 	});
 
 export const isMemberActive = createServerFn({
 	method: "GET",
 })
-	.middleware([assertAuthMiddleware, withMetaLogger("/members/check")])
+	.middleware([baseMiddleware, withMetaLogger("/members/check")])
 	.validator(MemberSchema.pick({ committee: true }))
 	.handler(async ({ context, data }) => {
+		if (!context.userId) return null;
 		return await userService.isMemberActive(context.db, {
 			...data,
 			userId: context.userId,

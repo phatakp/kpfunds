@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { config } from "dotenv";
+import { eq, inArray, type SQL, sql } from "drizzle-orm";
+import type { BatchItem } from "drizzle-orm/batch";
 import { BUILDING } from "#/lib/constants";
 import { db } from "./index";
 import {
@@ -93,6 +95,23 @@ async function seedTxns() {
 	console.log(`Successfully seeded Txns ${records.length} records.`);
 }
 
+async function updateTxns() {
+	const records: DBTxn[] = await read("txns.json");
+	const sqlChunks: SQL[] = [sql`(case`];
+	const ids: string[] = [];
+
+	for (const { id, isCashTxn } of records) {
+		sqlChunks.push(sql`when ${transactions.id} = ${id} then ${isCashTxn}`);
+		ids.push(id);
+	}
+	sqlChunks.push(sql`end)`);
+	await db
+		.update(transactions)
+		.set({ isCashTxn: sql.join(sqlChunks, sql.raw(" ")) })
+		.where(inArray(transactions.id, ids));
+	console.log(`Successfully updated Txns ${records.length} records.`);
+}
+
 async function seedItems() {
 	const records: DBDonationItem[] = await read("donation_items.json");
 	await db
@@ -150,6 +169,7 @@ async function seed() {
 		// await seedDonations();
 		// await seedItems();
 		// await seedBookings();
+		await updateTxns();
 	} catch (error) {
 		console.error("Error seeding database:", error);
 		process.exit(1);

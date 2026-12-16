@@ -1,3 +1,4 @@
+import { CountingNumber } from "@animate-ui/react/primitives/texts/counting-number";
 import { IndianRupee } from "lucide-react";
 import { amountFormatter, amountShortener, cn } from "@/lib/utils";
 
@@ -9,6 +10,7 @@ type Props = {
 	decimalClass?: string;
 	decimals?: number;
 	shorten?: boolean;
+	animate?: boolean;
 };
 
 export function Amount({
@@ -19,6 +21,7 @@ export function Amount({
 	decimalClass,
 	decimals = 0,
 	shorten = false,
+	animate = false,
 }: Props) {
 	const formattedAmount = shorten
 		? amountShortener(amount)
@@ -59,6 +62,17 @@ export function Amount({
 						.{decimalPart}
 					</span>
 				</div>
+			) : animate ? (
+				<CountingNumber
+					number={amount}
+					inView
+					decimalPlaces={decimals}
+					thousandSeparator={","}
+					className={cn(
+						"font-extrabold font-sans text-3xl tabular-nums",
+						className,
+					)}
+				/>
 			) : (
 				<span
 					className={cn(

@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { Toaster } from "react-hot-toast";
+import { PageTransition } from "#/components/animate-ui/components/page-transition";
 import { Navbar } from "#/components/navbar";
 import { getThemeServerFn } from "#/integrations/theme";
 import { ThemeProvider } from "#/integrations/theme/provider";
@@ -82,9 +83,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 					<ClerkProvider>
 						<div className="relative w-full flex flex-col antialiased">
 							<Navbar />
-							<main className="w-full min-h-screen py-8 relative container">
-								{children}
-							</main>
+							<PageTransition effect="slide">
+								<main className="w-full min-h-screen py-8 relative container">
+									{children}
+								</main>
+							</PageTransition>
 							<Toaster />
 						</div>
 						<TanStackDevtools
