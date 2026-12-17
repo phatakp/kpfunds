@@ -205,24 +205,16 @@ export class TxnRepo {
 				filters.txnType ? eq(transactions.txnType, filters.txnType) : undefined,
 				filters.building && filters.txnType === TXN_TYPE.DONATION
 					? eq(flats.building, filters.building)
-					: filters.txnType === TXN_TYPE.TRANSFER
-						? gt(transactions.amountPaise, 0)
-						: undefined,
+					: undefined,
 				filters.donationType && filters.txnType === TXN_TYPE.DONATION
 					? eq(donations.type, filters.donationType)
-					: filters.txnType === TXN_TYPE.TRANSFER
-						? gt(transactions.amountPaise, 0)
-						: undefined,
+					: undefined,
 				filters.mine && userId
 					? eq(transactions.userId, userId)
 					: filters.txnType === TXN_TYPE.TRANSFER
 						? gt(transactions.amountPaise, 0)
 						: undefined,
-				filters.userId
-					? eq(transactions.userId, filters.userId)
-					: filters.txnType === TXN_TYPE.TRANSFER
-						? gt(transactions.amountPaise, 0)
-						: undefined,
+				filters.userId ? eq(transactions.userId, filters.userId) : undefined,
 
 				// Search across resident name, external donor name, or transaction remarks/description
 				searchPattern
@@ -231,9 +223,7 @@ export class TxnRepo {
 							like(residents.flatId, searchPattern),
 							like(transactions.description, searchPattern),
 						)
-					: filters.txnType === TXN_TYPE.TRANSFER
-						? gt(transactions.amountPaise, 0)
-						: undefined,
+					: undefined,
 
 				// Filter transactions containing a specific donation item
 				filters.donationItemId
@@ -248,9 +238,7 @@ export class TxnRepo {
 									),
 								),
 						)
-					: filters.txnType === TXN_TYPE.TRANSFER
-						? gt(transactions.amountPaise, 0)
-						: undefined,
+					: undefined,
 			);
 
 			const orderClauses: SQL[] = [];
