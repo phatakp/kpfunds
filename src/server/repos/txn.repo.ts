@@ -19,6 +19,7 @@ import {
 } from "drizzle-orm";
 import type z4 from "zod/v4";
 import {
+	type DBDonation,
 	type DBTxn,
 	donationItemBookings,
 	donationItems,
@@ -31,7 +32,7 @@ import {
 import type { TxnFilterSchema } from "#/integrations/zod/txn.schema";
 import { PAGE_SIZE, TXN_TYPE } from "#/lib/constants";
 import type { DbConnection } from "#/types/common";
-import type { BookingWithItem, TxnPage } from "#/types/txns";
+import type { BookingWithItem, FullTransaction, TxnPage } from "#/types/txns";
 import { ConfigRepo } from "./config.repo";
 
 export class TxnRepo {
@@ -259,7 +260,7 @@ export class TxnRepo {
 			orderClauses.push(desc(transactions.date), desc(transactions.createdAt));
 
 			// Execute data query and total count query in parallel
-			const [items, [{ total, totalAmt }]] = await Promise.all([
+			const [rows, [{ total, totalAmt }]] = await Promise.all([
 				tx
 					.with(bookingsByDonation)
 					.select({
@@ -302,6 +303,14 @@ export class TxnRepo {
 					.leftJoin(flats, eq(residents.flatId, flats.id))
 					.where(whereClause),
 			]);
+			const items = rows.map((row) => {
+				const { donation, flat, resident, user, bookings, ...txn } = row;
+				return {
+					...txn,
+					user,
+					donation: donation ? { ...donation, resident, bookings } : null,
+				} as FullTransaction;
+			});
 
 			return {
 				items,
@@ -318,5 +327,94 @@ export class TxnRepo {
 			console.error(err);
 			throw new Error("Error in transactions");
 		}
+	}
+
+	async findById(tx: DbConnection, data: Pick<DBTxn, "id">) {
+		// Execute data query and total count query in parallel
+		const txn = await tx.query.transactions.findFirst({
+			where: (t) => eq(t.id, data.id),
+			with: {
+				user: true,
+				donation: {
+					with: {
+						resident: true,
+						bookings: {
+							with: {
+								item: { columns: { id: true, name: true, pricePaise: true } },
+							},
+							columns: { id: true, quantity: true, amountPaise: true },
+						},
+					},
+				},
+			},
+		});
+		if (!txn) throw new Error("Transaction not found");
+		return txn as FullTransaction;
+	}
+
+	async findByTransferKey(tx: DbConnection, transferKey: string) {
+		// Execute data query and total count query in parallel
+		if (!transferKey) return [];
+
+		return await tx
+			.select()
+			.from(transactions)
+			.where(eq(transactions.transferKey, transferKey));
+	}
+
+	async insertTxn(tx: DbConnection, data: Omit<DBTxn, "id">) {
+		return await tx
+			.insert(transactions)
+			.values({ ...data })
+			.returning()
+			.get();
+	}
+
+	async updateTxn(
+		tx: DbConnection,
+		data: Pick<
+			DBTxn,
+			| "id"
+			| "amountPaise"
+			| "date"
+			| "isCashTxn"
+			| "description"
+			| "userId"
+			| "loggedBy"
+		>,
+	) {
+		const { id, ...values } = data;
+		return await tx
+			.update(transactions)
+			.set({ ...values, updatedAt: new Date() })
+			.where(eq(transactions.id, id))
+			.returning()
+			.get();
+	}
+
+	async deleteTxn(tx: DbConnection, data: Pick<DBTxn, "id">) {
+		await tx.delete(transactions).where(eq(transactions.id, data.id));
+		return true;
+	}
+
+	async insertDonation(tx: DbConnection, data: DBDonation) {
+		return await tx
+			.insert(donations)
+			.values({ ...data })
+			.returning()
+			.get();
+	}
+
+	async updateDonation(
+		tx: DbConnection,
+		data: Omit<DBDonation, "type" | "isExternal">,
+	) {
+		const { txnId, ...values } = data;
+		return await tx
+			.update(donations)
+			.set(values)
+			.where(eq(donations.txnId, txnId))
+			.returning()
+			.get();
 	}
 }

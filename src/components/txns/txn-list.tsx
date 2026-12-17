@@ -4,31 +4,32 @@ import { useGetTransactions } from "#/client/actions/txn.actions";
 import { useGetMemberOptions } from "#/client/actions/users.actions";
 import { TxnFilterSchema } from "#/integrations/zod/txn.schema";
 import { TXN_TYPE } from "#/lib/constants";
-import { cn } from "#/lib/utils";
-import type { Building, Committee, DonationType, TxnType } from "#/types/enums";
+import { cn, normalizeMoney } from "#/lib/utils";
+import type { Building, Committee, DonationType } from "#/types/enums";
 import { useAppForm } from "@/components/ui/form/hooks";
 import { Modal } from "@/components/ui/modal";
 import { Amount } from "../shared/amount";
 import { PaginationBar } from "../shared/pagination-bar";
 import { Skeleton } from "../ui/skeleton";
 import { BuildingFilter } from "./filters/building-filter";
-import { DonationTypeFilter } from "./filters/dontation-type-filter";
+import { DonationTypeFilter } from "./filters/donation-type-filter";
 import { MineFilter } from "./filters/mine-filter";
+import { SearchInput } from "./filters/search-input";
 import { TxnTypeFilter } from "./filters/txn-type-filter";
 import { UserFilter } from "./filters/user-filter";
+import { YearFilter } from "./filters/year-filter";
 import { TxnForm } from "./txn-form";
 import { TxnListItem } from "./txn-list-item";
 
 type Props = {
 	committee: Committee;
-	txnType: TxnType;
 	year: number;
 };
-export function TxnList({ committee, txnType, year }: Props) {
+export function TxnList({ committee, year }: Props) {
 	const txnFormOptions = formOptions({
 		defaultValues: {
 			committee,
-			txnType,
+			txnType: TXN_TYPE.DONATION,
 			year,
 			building: undefined as Building | undefined,
 			donationType: undefined as DonationType | undefined,
@@ -80,7 +81,7 @@ export function TxnList({ committee, txnType, year }: Props) {
 
 	return (
 		<div className="flex flex-col w-full bg-background gap-6 py-8">
-			<h2 className="title text-lg px-4">Recent Transactions</h2>
+			<h2 className="title text-base px-4">Filters</h2>
 
 			<form
 				className="px-4"
@@ -99,6 +100,7 @@ export function TxnList({ committee, txnType, year }: Props) {
 							options={txnFormOptions}
 							memberOptions={memberOptions}
 						/>
+						<YearFilter options={txnFormOptions} />
 						<MineFilter options={txnFormOptions} />
 						{formData.txnType === TXN_TYPE.DONATION && (
 							<DonationTypeFilter
@@ -106,6 +108,7 @@ export function TxnList({ committee, txnType, year }: Props) {
 								committee={committee}
 							/>
 						)}
+						<SearchInput options={txnFormOptions} />
 					</div>
 				</form.AppForm>
 			</form>
@@ -131,11 +134,18 @@ export function TxnList({ committee, txnType, year }: Props) {
 						)}
 						closeBtnClass="text-primary-foreground hover:text-accent"
 						btnClass={cn(
-							"grid grid-cols-12 gap-1 items-center text-sm p-4 justify-start w-full text-left",
+							"grid grid-cols-12 gap-1 items-center text-sm px-4 py-6 md:py-4 justify-start w-full text-left",
 							i % 2 === 1 && "bg-muted text-muted-foreground",
 						)}
-						title={`Update Txn`}
-						content={<TxnForm />}
+						title={`Update ${txn.txnType}`}
+						content={
+							<TxnForm
+								committee={txn.committee}
+								year={txn.year}
+								type={txn.txnType}
+								txn={txn}
+							/>
+						}
 					>
 						<TxnListItem txn={txn} />
 					</Modal>
@@ -146,7 +156,10 @@ export function TxnList({ committee, txnType, year }: Props) {
 				) : (
 					<div className="flex items-center w-full justify-between bg-background p-4 border-b">
 						<span className="font-semibold">Total Amount (with filters)</span>
-						<Amount amount={meta.totalAmt} className="text-xl" />
+						<Amount
+							amount={normalizeMoney(meta.totalAmt)}
+							className="text-xl"
+						/>
 					</div>
 				)}
 

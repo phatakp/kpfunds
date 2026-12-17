@@ -19,6 +19,7 @@ export type FormBaseProps = ComponentPropsWithoutRef<"input"> & {
 	icon?: ReactNode;
 	description?: ReactNode;
 	isLoading?: boolean;
+	isBoolean?: boolean;
 };
 
 export const FormInputBase = ({
@@ -30,6 +31,8 @@ export const FormInputBase = ({
 	description,
 	required = true,
 	isLoading = false,
+	isBoolean = false,
+	...props
 }: FormBaseProps) => {
 	const field = useFieldContext<string | undefined>();
 	const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
@@ -42,14 +45,22 @@ export const FormInputBase = ({
 				className,
 			)}
 		>
-			<FieldContent className="relative transition-all duration-500 ease-in-out">
+			<FieldContent
+				className={cn(
+					"relative transition-all duration-500 ease-in-out",
+					isBoolean && "flex flex-row-reverse gap-2 justify-end",
+				)}
+			>
 				<FieldLabel
 					htmlFor={field.name}
 					className={cn(
-						"transition-all duration-500 ease-in-out text-muted-foreground",
-						" absolute top-1/2 -translate-y-1/2 left-3  px-1 bg-input z-2 text-sm group-focus:-top-0.5 group-focus:text-xs group-focus:bg-card group-focus::z-10",
-						(field.state.value || field.state.value === "0") &&
-							"-top-0.5 text-xs bg-card z-10",
+						"transition-all duration-500 ease-in-out text-muted-foreground group-disabled:text-muted",
+						" px-1  z-2 text-sm  group-focus:text-xs  group-focus:z-10",
+						"",
+						isBoolean
+							? "inline-flex"
+							: "absolute -translate-y-1/2 left-3 -top-0.5 text-xs bg-card z-10 group-focus:-top-0.5 group-focus:bg-card",
+						props.disabled && "opacity-50",
 						labelClass,
 					)}
 				>
@@ -57,12 +68,14 @@ export const FormInputBase = ({
 				</FieldLabel>
 
 				{isLoading ? <Skeleton className="h-10 w-full" /> : children}
-				{description && (
+				{description && !isBoolean && (
 					<FieldDescription className={cn("text-xs", descClass)}>
 						{description}
 					</FieldDescription>
 				)}
-				{isInvalid && <FieldError errors={field.state.meta.errors} />}
+				{isInvalid && !isBoolean && (
+					<FieldError errors={field.state.meta.errors} />
+				)}
 			</FieldContent>
 		</Field>
 	);

@@ -23,8 +23,9 @@ import { useFieldContext } from "./hooks";
 
 type Props = FormBaseProps & {
 	options: SelectOption[];
+	entity: string;
 	isCreatable?: boolean;
-	onCreate?: (val: string) => void;
+	onCreate?: () => void;
 };
 
 export const SelectInput = ({
@@ -32,6 +33,7 @@ export const SelectInput = ({
 	className,
 	isCreatable = false,
 	onCreate,
+	entity,
 	...props
 }: Props) => {
 	const field = useFieldContext<SelectOption["value"]>();
@@ -56,7 +58,7 @@ export const SelectInput = ({
 			setSelected({ value: search.toLowerCase(), label: search });
 			setOpen(false);
 			setSearch("");
-			onCreate?.(search);
+			onCreate?.();
 		}
 	};
 
@@ -67,12 +69,13 @@ export const SelectInput = ({
 					<Button
 						aria-expanded={open}
 						className={cn(
-							"w-full  sm:min-w-75 capitalize bg-input/30",
+							"w-full capitalize bg-input/30",
 							"hover:bg-input/30",
 							open && "border-ring ring-[3px] ring-ring/50",
 							!selected?.value
 								? "text-muted-foreground justify-end"
 								: "text-foreground justify-between",
+							props.disabled && "opacity-80",
 							className,
 						)}
 						variant="outline"
@@ -88,20 +91,22 @@ export const SelectInput = ({
 				<PopoverContent className="w-full p-0 sm:min-w-75">
 					<Command>
 						<CommandInput
-							onValueChange={setSearch}
-							placeholder={`Search ${isCreatable ? "or create" : ""}...`}
+							onValueChange={(val: string) => {
+								setSearch(val);
+								field.setValue(val);
+							}}
+							placeholder={`${isCreatable && options.length > 0 ? `Search or Add ${entity}` : options.length > 0 ? `Search ${entity}` : `Add ${entity}`}...`}
 							value={search}
 						/>
 						<CommandList>
 							<CommandEmpty>
-								{isCreatable ? (
+								{isCreatable && !!search ? (
 									<Button
 										className="w-full justify-start"
 										onClick={handleCreate}
-										variant="ghost"
 									>
 										<Plus className="mr-2 size-4" />
-										Create "{search}"
+										Add "{search}"
 									</Button>
 								) : (
 									"No results found."
@@ -162,7 +167,7 @@ export const SelectInput = ({
 										<CommandGroup>
 											<CommandItem onSelect={handleCreate}>
 												<Plus className="mr-2 size-4" />
-												Create "{search}"
+												Add "{search}"
 											</CommandItem>
 										</CommandGroup>
 									</>

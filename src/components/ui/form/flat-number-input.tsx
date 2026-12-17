@@ -31,6 +31,7 @@ export const FlatNumberInput = withFieldGroup({
 					{(field) => (
 						<field.SelectInput
 							label={"Building"}
+							entity="Building"
 							options={BUILDING_OPTIONS}
 							labelClass={labelClass}
 						/>

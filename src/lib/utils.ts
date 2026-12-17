@@ -1,8 +1,12 @@
 import type { ClassValue } from "clsx";
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
+import type z4 from "zod/v4";
+import type { DBResident, DBTxn } from "#/db/schema";
+import type { TxnFormSchema } from "#/integrations/zod/txn.schema";
 import type { Committee } from "#/types/enums";
-import { COMMITTEE } from "./constants";
+import type { UserCheck } from "#/types/users";
+import { COMMITTEE, TXN_TYPE } from "./constants";
 
 export function cn(...inputs: ClassValue[]) {
 	return twMerge(clsx(inputs));
@@ -39,9 +43,12 @@ export function amountFormatter(val: number, decimalPlaces: number = 0) {
 		.join("");
 }
 
-export function normalizeMoney(val: number, mult?: boolean) {
+export function normalizeMoney(val: number, mult?: boolean, neg?: boolean) {
 	if (!Number.isFinite(val)) throw new Error("Invalid amount");
-	return mult ? Math.round(val) * 100 : Math.round(val) / 100;
+	if (mult && neg) return Math.round(val) * -100;
+	if (mult && !neg) return Math.round(val) * 100;
+	if (!mult && neg) return (Math.round(val) / 100) * -1;
+	return Math.round(val) / 100;
 }
 
 export function amountShortener(val: number) {
@@ -114,7 +121,7 @@ export function getLinks(
 		},
 		{
 			title: `${capitalize(committee)} Transactions`,
-			href: `/${committee}/${year}/donations`,
+			href: `/${committee}/transactions`,
 			show: isActive,
 		},
 		{
@@ -123,4 +130,98 @@ export function getLinks(
 			show: isActive,
 		},
 	].filter((l) => l.show);
+}
+
+export const emptyToUndefined = (val: string | undefined) =>
+	val === "" || val === "undefined" || !val ? undefined : val;
+
+export function getDescription(
+	data: z4.infer<typeof TxnFormSchema>,
+	user: UserCheck,
+	to?: boolean,
+) {
+	if (data.txnType === TXN_TYPE.DONATION && !!data.donation?.isExternal)
+		return data.description as string;
+	else if (data.txnType === TXN_TYPE.DONATION && !data.donation?.isExternal)
+		return null;
+	else if (data.txnType === TXN_TYPE.EXPENSE) return data.description as string;
+	else if (data.txnType === TXN_TYPE.TRANSFER && to)
+		return `Transferred to ${user.name} (${user.flatId})`;
+	return `Received from ${user.name} (${user.flatId})`;
+}
+
+export function mapToDonation(
+	txn: DBTxn,
+	isExternal: boolean,
+	resident: DBResident | null,
+) {
+	return {
+		txnId: txn.id,
+		isExternal,
+		residentId: resident?.id ?? null,
+		isConfirmed: true,
+		type: null,
+	};
+}
+export function maptoTxn(
+	data: z4.infer<typeof TxnFormSchema> & { loggedBy: string },
+	user: UserCheck,
+	transferKey: string | null,
+	now: Date,
+	to?: boolean,
+) {
+	const {
+		amount,
+		date: dt_str,
+		description,
+		donation: donationInput,
+		id,
+		toUserId,
+		...input
+	} = data;
+
+	return {
+		...input,
+		userId: to ? (toUserId as string) : input.userId,
+		date: new Date(dt_str),
+		transferKey,
+		amountPaise:
+			to || input.txnType === TXN_TYPE.DONATION
+				? normalizeMoney(amount, true)
+				: normalizeMoney(amount, true, true),
+		description: getDescription(data, user, !!to),
+		createdAt: now,
+		updatedAt: now,
+	};
+}
+
+export function maptoUpdateTxn(
+	txn: DBTxn,
+	data: z4.infer<typeof TxnFormSchema> & { loggedBy: string },
+) {
+	const {
+		amount,
+		date: dt_str,
+		description,
+		userId,
+		loggedBy,
+		isCashTxn,
+	} = data;
+
+	return {
+		id: txn.id,
+		userId,
+		date: new Date(dt_str),
+		isCashTxn,
+		loggedBy,
+
+		amountPaise:
+			txn.amountPaise < 0
+				? normalizeMoney(amount, true, true)
+				: normalizeMoney(amount, true),
+		description:
+			txn.txnType === TXN_TYPE.TRANSFER
+				? txn.description
+				: (description ?? null),
+	};
 }

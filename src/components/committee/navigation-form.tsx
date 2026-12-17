@@ -66,6 +66,7 @@ export function NavigationForm({ committee, year }: Props) {
 						{(field) => (
 							<field.SelectInput
 								label={"Showing for Committee"}
+								entity="Committee"
 								labelClass="bg-background"
 								className="sm:w-fit"
 								options={committees}
@@ -85,6 +86,7 @@ export function NavigationForm({ committee, year }: Props) {
 						{(field) => (
 							<field.SelectInput
 								label={"Showing for Year"}
+								entity="Year"
 								labelClass="bg-background"
 								className="sm:w-fit"
 								options={years}

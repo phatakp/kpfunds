@@ -1,27 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { NavigationForm } from "#/components/committee/navigation-form";
 import { Background } from "#/components/shared/background";
 import { NotAuthPage } from "#/components/shared/not-authorized-page";
+import { TxnButton } from "#/components/txns/txn-button";
 import { TxnList } from "#/components/txns/txn-list";
-import { COMMITTEE, TXN_TYPE } from "#/lib/constants";
+import { COMMITTEE } from "#/lib/constants";
 import { isMemberActive } from "#/server/functions/users.fn";
-import type { Committee, TxnType } from "#/types/enums";
+import type { Committee } from "#/types/enums";
 
-export const Route = createFileRoute("/$committee/$year/$txnType/")({
+export const Route = createFileRoute("/$committee/transactions")({
 	params: {
 		parse: (rawParams) => {
-			const year = Number(rawParams.year);
-			const type = rawParams.txnType.slice(0, -1);
-			if (
-				!Object.values(COMMITTEE).includes(rawParams.committee as Committee) ||
-				!Object.values(TXN_TYPE).includes(type as TxnType) ||
-				!Number.isInteger(year)
-			)
+			if (!Object.values(COMMITTEE).includes(rawParams.committee as Committee))
 				throw new Error("Invalid route parameters");
 			return {
 				committee: rawParams.committee as Committee,
-				year,
-				txnType: rawParams.txnType,
 			};
 		},
 	},
@@ -38,25 +30,27 @@ export const Route = createFileRoute("/$committee/$year/$txnType/")({
 });
 
 function RouteComponent() {
-	const { isActiveMember } = Route.useRouteContext();
-	const { committee, year, txnType: type } = Route.useParams();
-	const txnType = type.slice(0, -1) as TxnType;
+	const { isActiveMember, config } = Route.useRouteContext();
+	const { committee } = Route.useParams();
 	if (!isActiveMember) return <NotAuthPage />;
-
 	return (
 		<Background className="items-start w-full">
 			<div className="flex flex-col gap-6">
 				<div className="flex flex-col items-center justify-center gap-8 md:col-span-3 px-4 md:px-0">
 					<h1 className="capitalize title text-2xl">
-						{committee} {txnType}s-{year}
+						{committee} Transactions
 					</h1>
-
-					{isActiveMember && (
-						<NavigationForm committee={committee} year={year} />
-					)}
 				</div>
 
-				<TxnList committee={committee} txnType={txnType} year={year} />
+				<div className="flex items-center justify-center gap-4 px-4">
+					<TxnButton
+						committee={committee}
+						year={config.activeYear}
+						size={"sm"}
+					/>
+				</div>
+
+				<TxnList committee={committee} year={config.activeYear} />
 			</div>
 		</Background>
 	);

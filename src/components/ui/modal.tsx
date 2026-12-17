@@ -68,7 +68,7 @@ export function Modal({
 			<Dialog onOpenChange={setOpen} open={open}>
 				<DialogTrigger className={btnClass}>{children}</DialogTrigger>
 				<DialogContent
-					className="w-full bg-card text-card-foreground p-0 max-w-[calc(100%-2rem)] mr-4 min-w-0"
+					className="w-full  p-0 max-w-[calc(100%-2rem)] mr-4 min-w-0"
 					closeBtnClass={closeBtnClass}
 				>
 					<DialogHeader className={cn(headerClass)}>

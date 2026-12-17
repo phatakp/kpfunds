@@ -13,9 +13,14 @@ export function UserFilter({ options, memberOptions }: Props) {
 	return (
 		<form.AppField name={"userId"}>
 			{(field) => (
-				<div className="grid gap-1">
+				<div className="grid gap-1 w-full md:w-fit">
 					<span className="text-sm">{`Filter by User`}</span>
-					<field.SelectInput label={``} options={memberOptions} />
+					<field.SelectInput
+						label={``}
+						entity="User"
+						options={memberOptions}
+						className="sm:min-w-75"
+					/>
 				</div>
 			)}
 		</form.AppField>

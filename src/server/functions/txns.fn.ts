@@ -1,7 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
-import { TxnFilterSchema, TxnSchema } from "#/integrations/zod/txn.schema";
+import {
+	TxnFilterSchema,
+	TxnFormSchema,
+	TxnSchema,
+} from "#/integrations/zod/txn.schema";
 import {
 	assertActiveMemberMiddleware,
+	assertAdminMiddleware,
+	assertAuthMiddleware,
 	baseMiddleware,
 	withMetaLogger,
 } from "@/server/middlewares";
@@ -52,5 +58,47 @@ export const getTransactions = createServerFn({ method: "GET" })
 		} catch (error) {
 			console.error(error);
 			throw new Error("Transactions cannot be retrieved");
+		}
+	});
+
+export const createTxn = createServerFn({ method: "POST" })
+	.middleware([assertAuthMiddleware, withMetaLogger("/transactions")])
+	.validator(TxnFormSchema)
+	.handler(async ({ context, data }) => {
+		try {
+			return await txnService.insertTxn(context.db, {
+				...data,
+				loggedBy: context.userId,
+			});
+		} catch (error) {
+			console.error(error);
+			throw new Error("Transaction cannot be created");
+		}
+	});
+
+export const updateTxn = createServerFn({ method: "POST" })
+	.middleware([assertAuthMiddleware, withMetaLogger("/transactions/update")])
+	.validator(TxnFormSchema)
+	.handler(async ({ context, data }) => {
+		try {
+			return await txnService.updateTxn(context.db, {
+				...data,
+				loggedBy: context.userId,
+			});
+		} catch (error) {
+			console.error(error);
+			throw new Error("Transaction cannot be updated");
+		}
+	});
+
+export const deleteTxn = createServerFn({ method: "POST" })
+	.middleware([assertAdminMiddleware, withMetaLogger("/transactions/delete")])
+	.validator(TxnSchema.pick({ id: true }))
+	.handler(async ({ context, data }) => {
+		try {
+			return await txnService.deleteTxn(context.db, data);
+		} catch (error) {
+			console.error(error);
+			throw new Error("Transaction cannot be deleted");
 		}
 	});

@@ -1,5 +1,6 @@
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { AmountInput } from "./amount-input";
+import { BooleanInput } from "./boolean-input";
 import { DateInput } from "./date-input";
 import { FormErrorMap } from "./error-map";
 import { SelectInput } from "./select-input";
@@ -16,6 +17,7 @@ const { useAppForm, withFieldGroup, withForm, useTypedAppFormContext } =
 			SelectInput,
 			DateInput,
 			AmountInput,
+			BooleanInput,
 		},
 		formComponents: {
 			SubmitButton,

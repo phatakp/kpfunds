@@ -1,6 +1,5 @@
-import { Link } from "@tanstack/react-router";
 import type z4 from "zod/v4";
-import { buttonVariants } from "#/components/ui/button";
+import { Button } from "#/components/ui/button";
 import { ButtonGroup } from "#/components/ui/button-group";
 import { useTypedAppFormContext } from "#/components/ui/form/hooks";
 import type { TxnFilterSchema } from "#/integrations/zod/txn.schema";
@@ -33,20 +32,15 @@ export function TxnTypeFilter({ options }: Props) {
 					<span className="text-sm">Transaction Type</span>
 					<ButtonGroup>
 						{Object.values(TXN_TYPE).map((t) => (
-							<Link
-								to="."
-								params={(old) => ({ ...old, txnType: `${t}s` })}
+							<Button
 								key={t}
-								className={cn(
-									buttonVariants({
-										variant: field.state.value === t ? "default" : "outline",
-										size: "sm",
-									}),
-									"capitalize",
-								)}
+								variant={field.state.value === t ? "default" : "outline"}
+								size={"sm"}
+								className={cn("capitalize")}
+								onClick={() => field.setValue(t)}
 							>
 								{t}
-							</Link>
+							</Button>
 						))}
 					</ButtonGroup>
 				</div>

@@ -19,11 +19,13 @@ export type BookingWithItem = Pick<
 };
 
 export type FullTransaction = DBTxn & {
-	donation: DBDonation;
+	donation:
+		| (DBDonation & {
+				resident: DBResident | null;
+				bookings: BookingWithItem[];
+		  })
+		| null;
 	user: DBUser;
-	resident: DBResident;
-	flat: DBFlat;
-	bookings: BookingWithItem[];
 };
 
 export type TxnPage = PageMeta & {

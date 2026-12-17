@@ -14,14 +14,20 @@ export function TxnListItem({ txn }: Props) {
 	const [mon, dt] = dt_str.split("-");
 	return (
 		<>
-			<Badge className="divide-x rounded-sm hidden md:inline-flex">
+			<Badge
+				variant={"secondary"}
+				className="divide-x divide-secondary-foreground/50 rounded-sm hidden md:inline-flex"
+			>
 				<span className="pr-1">{mon}</span>
 				<span>{dt}</span>
 			</Badge>
 
-			<div className="col-span-8 md:col-span-5 grid truncate">
+			<div className="col-span-8 md:col-span-5 grid truncate gap-1">
 				<div className="flex items-center gap-2 md:hidden">
-					<Badge className="divide-x rounded-sm">
+					<Badge
+						className="divide-x divide-secondary-foreground/50 rounded-sm"
+						variant={"secondary"}
+					>
 						<span className="pr-1">{mon}</span>
 						<span>{dt}</span>
 					</Badge>
@@ -30,26 +36,54 @@ export function TxnListItem({ txn }: Props) {
 							Cash
 						</Badge>
 					)}
+					{txn.donation?.type && (
+						<Badge className="rounded-sm capitalize" variant={"success"}>
+							{txn.donation.type}
+						</Badge>
+					)}
 				</div>
 				<span className="text-foreground md:hidden">
-					{txn.resident?.id ?? txn.description}
+					{txn?.donation?.resident?.id ?? txn.description}
 				</span>
-				<span className="text-foreground hidden md:inline-flex">
-					{txn.resident?.name ?? txn.description}
-				</span>
+				<div className="text-foreground hidden md:flex md:items-center gap-3">
+					{txn?.donation?.resident?.name ?? txn.description}
+					<div>
+						{txn.donation?.type && (
+							<Badge className="rounded-sm capitalize" variant={"success"}>
+								{txn.donation.type}
+							</Badge>
+						)}
+						{txn.donation?.txnId && txn.isCashTxn && (
+							<Badge className="rounded-sm capitalize" variant={"destructive"}>
+								Cash
+							</Badge>
+						)}
+					</div>
+				</div>
 				<span className="text-xs text-muted-foreground md:hidden">
 					{txn.amountPaise < 0 ? "Paid by" : "Receiver"}:
 					{`${txn.user.name} (${txn.user.flatId})`}
 				</span>
 			</div>
 
-			<span className="hidden md:inline-flex">
+			<Badge
+				variant={
+					txn.txnType !== TXN_TYPE.DONATION
+						? txn.isCashTxn
+							? "destructive"
+							: "outline"
+						: txn?.donation?.resident?.flatId
+							? "outline"
+							: "success"
+				}
+				className="hidden md:inline-flex rounded-sm"
+			>
 				{txn.txnType !== TXN_TYPE.DONATION
 					? txn.isCashTxn
 						? "Cash"
 						: "Online"
-					: txn.resident?.flatId}
-			</span>
+					: (txn?.donation?.resident?.flatId ?? "N/A")}
+			</Badge>
 
 			<span className="hidden md:inline-flex md:col-span-3 text-muted-foreground">
 				{`${txn.user.name} (${txn.user.flatId})`}

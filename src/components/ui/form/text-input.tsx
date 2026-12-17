@@ -2,6 +2,7 @@
 
 import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { cn } from "#/lib/utils";
 import {
 	InputGroup,
 	InputGroupAddon,
@@ -32,7 +33,7 @@ export const TextInput = ({
 
 	return (
 		<FormInputBase {...props}>
-			<InputGroup className={"bg-input/30"}>
+			<InputGroup className={cn("bg-input/30", props.disabled && "opacity-80")}>
 				{icon && <InputGroupAddon>{icon}</InputGroupAddon>}
 				<InputGroupInput
 					{...cleanProps}

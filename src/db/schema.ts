@@ -241,10 +241,10 @@ export const userRelations = relations(users, ({ many, one }) => ({
 	members: many(committeeMembers),
 	txns: many(transactions, { relationName: "user" }),
 	loggedTxns: many(transactions, { relationName: "logger" }),
-	flat: one(flats, {
+	userFlat: one(flats, {
 		fields: [users.flatId],
 		references: [flats.id],
-		relationName: "flat",
+		relationName: "userFlat",
 	}),
 }));
 

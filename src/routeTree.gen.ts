@@ -12,10 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as CommitteeTransactionsRouteImport } from './routes/$committee/transactions'
 import { Route as SignInSplatRouteImport } from './routes/sign-in.$'
 import { Route as SignUpSplatRouteImport } from './routes/sign-up.$'
 import { Route as CommitteeYearIndexRouteImport } from './routes/$committee/$year/index'
-import { Route as CommitteeYearTxnTypeIndexRouteImport } from './routes/$committee/$year/$txnType/index'
 import { Route as CommitteeYearTxnTypeDonationTypeIndexRouteImport } from './routes/$committee/$year/$txnType/$donationType/index'
 
 const IndexRoute = IndexRouteImport.update({
@@ -33,6 +33,11 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CommitteeTransactionsRoute = CommitteeTransactionsRouteImport.update({
+  id: '/$committee/transactions',
+  path: '/$committee/transactions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignInSplatRoute = SignInSplatRouteImport.update({
   id: '/sign-in/$',
   path: '/sign-in/$',
@@ -48,12 +53,6 @@ const CommitteeYearIndexRoute = CommitteeYearIndexRouteImport.update({
   path: '/$committee/$year/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CommitteeYearTxnTypeIndexRoute =
-  CommitteeYearTxnTypeIndexRouteImport.update({
-    id: '/$committee/$year/$txnType/',
-    path: '/$committee/$year/$txnType/',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const CommitteeYearTxnTypeDonationTypeIndexRoute =
   CommitteeYearTxnTypeDonationTypeIndexRouteImport.update({
     id: '/$committee/$year/$txnType/$donationType/',
@@ -65,20 +64,20 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/profile': typeof ProfileRoute
+  '/$committee/transactions': typeof CommitteeTransactionsRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
   '/$committee/$year/': typeof CommitteeYearIndexRoute
-  '/$committee/$year/$txnType/': typeof CommitteeYearTxnTypeIndexRoute
   '/$committee/$year/$txnType/$donationType/': typeof CommitteeYearTxnTypeDonationTypeIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/profile': typeof ProfileRoute
+  '/$committee/transactions': typeof CommitteeTransactionsRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
   '/$committee/$year': typeof CommitteeYearIndexRoute
-  '/$committee/$year/$txnType': typeof CommitteeYearTxnTypeIndexRoute
   '/$committee/$year/$txnType/$donationType': typeof CommitteeYearTxnTypeDonationTypeIndexRoute
 }
 export interface FileRoutesById {
@@ -86,10 +85,10 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/profile': typeof ProfileRoute
+  '/$committee/transactions': typeof CommitteeTransactionsRoute
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
   '/$committee/$year/': typeof CommitteeYearIndexRoute
-  '/$committee/$year/$txnType/': typeof CommitteeYearTxnTypeIndexRoute
   '/$committee/$year/$txnType/$donationType/': typeof CommitteeYearTxnTypeDonationTypeIndexRoute
 }
 export interface FileRouteTypes {
@@ -98,30 +97,30 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/profile'
+    | '/$committee/transactions'
     | '/sign-in/$'
     | '/sign-up/$'
     | '/$committee/$year/'
-    | '/$committee/$year/$txnType/'
     | '/$committee/$year/$txnType/$donationType/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/admin'
     | '/profile'
+    | '/$committee/transactions'
     | '/sign-in/$'
     | '/sign-up/$'
     | '/$committee/$year'
-    | '/$committee/$year/$txnType'
     | '/$committee/$year/$txnType/$donationType'
   id:
     | '__root__'
     | '/'
     | '/admin'
     | '/profile'
+    | '/$committee/transactions'
     | '/sign-in/$'
     | '/sign-up/$'
     | '/$committee/$year/'
-    | '/$committee/$year/$txnType/'
     | '/$committee/$year/$txnType/$donationType/'
   fileRoutesById: FileRoutesById
 }
@@ -129,10 +128,10 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   ProfileRoute: typeof ProfileRoute
+  CommitteeTransactionsRoute: typeof CommitteeTransactionsRoute
   SignInSplatRoute: typeof SignInSplatRoute
   SignUpSplatRoute: typeof SignUpSplatRoute
   CommitteeYearIndexRoute: typeof CommitteeYearIndexRoute
-  CommitteeYearTxnTypeIndexRoute: typeof CommitteeYearTxnTypeIndexRoute
   CommitteeYearTxnTypeDonationTypeIndexRoute: typeof CommitteeYearTxnTypeDonationTypeIndexRoute
 }
 
@@ -159,6 +158,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$committee/transactions': {
+      id: '/$committee/transactions'
+      path: '/$committee/transactions'
+      fullPath: '/$committee/transactions'
+      preLoaderRoute: typeof CommitteeTransactionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sign-in/$': {
       id: '/sign-in/$'
       path: '/sign-in/$'
@@ -180,13 +186,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CommitteeYearIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/$committee/$year/$txnType/': {
-      id: '/$committee/$year/$txnType/'
-      path: '/$committee/$year/$txnType'
-      fullPath: '/$committee/$year/$txnType/'
-      preLoaderRoute: typeof CommitteeYearTxnTypeIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/$committee/$year/$txnType/$donationType/': {
       id: '/$committee/$year/$txnType/$donationType/'
       path: '/$committee/$year/$txnType/$donationType'
@@ -201,10 +200,10 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   ProfileRoute: ProfileRoute,
+  CommitteeTransactionsRoute: CommitteeTransactionsRoute,
   SignInSplatRoute: SignInSplatRoute,
   SignUpSplatRoute: SignUpSplatRoute,
   CommitteeYearIndexRoute: CommitteeYearIndexRoute,
-  CommitteeYearTxnTypeIndexRoute: CommitteeYearTxnTypeIndexRoute,
   CommitteeYearTxnTypeDonationTypeIndexRoute:
     CommitteeYearTxnTypeDonationTypeIndexRoute,
 }

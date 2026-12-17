@@ -112,6 +112,32 @@ async function updateTxns() {
 	console.log(`Successfully updated Txns ${records.length} records.`);
 }
 
+async function updateDonations() {
+	const records: DBDonation[] = await read("donations.json");
+	const sqlChunks: SQL[] = [sql`(case`];
+	const sqlChunks1: SQL[] = [sql`(case`];
+	const ids: string[] = [];
+
+	for (const { txnId, isConfirmed } of records) {
+		sqlChunks.push(sql`when ${donations.txnId} = ${txnId} then ${isConfirmed}`);
+		ids.push(txnId);
+	}
+	for (const { txnId, isExternal } of records) {
+		sqlChunks1.push(sql`when ${donations.txnId} = ${txnId} then ${isExternal}`);
+	}
+	sqlChunks.push(sql`end)`);
+	sqlChunks1.push(sql`end)`);
+
+	await db
+		.update(donations)
+		.set({
+			isConfirmed: sql.join(sqlChunks, sql.raw(" ")),
+			isExternal: sql.join(sqlChunks1, sql.raw(" ")),
+		})
+		.where(inArray(donations.txnId, ids));
+	console.log(`Successfully updated Donations ${records.length} records.`);
+}
+
 async function seedItems() {
 	const records: DBDonationItem[] = await read("donation_items.json");
 	await db
@@ -169,7 +195,8 @@ async function seed() {
 		// await seedDonations();
 		// await seedItems();
 		// await seedBookings();
-		await updateTxns();
+		// await updateTxns();
+		await updateDonations();
 	} catch (error) {
 		console.error("Error seeding database:", error);
 		process.exit(1);

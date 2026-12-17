@@ -2,6 +2,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 import { Slot } from "radix-ui";
 import type * as React from "react";
+import { Modal } from "./modal";
 import { Spinner } from "./spinner";
 
 const buttonVariants = cva(
@@ -45,14 +46,41 @@ function Button({
 	variant = "default",
 	size = "default",
 	asChild = false,
+	asModal = false,
 	isLoading = false,
+	modalTitle,
+	modalContent,
 	...props
 }: React.ComponentProps<"button"> &
 	VariantProps<typeof buttonVariants> & {
+		modalContent?: React.ReactNode;
+		modalTitle?: string;
+		asModal?: boolean;
 		asChild?: boolean;
 		isLoading?: boolean;
 	}) {
 	const Comp = asChild ? Slot.Root : "button";
+
+	if (asModal)
+		return (
+			<Modal
+				headerClass={cn(
+					"bg-linear-to-br from-primary via-primary/60 to-primary/30 p-4 text-primary-foreground rounded-t-lg text-xl",
+				)}
+				closeBtnClass="text-primary-foreground hover:text-accent"
+				btnClass={cn(
+					buttonVariants({
+						variant,
+						size,
+						className,
+					}),
+				)}
+				title={modalTitle}
+				content={modalContent}
+			>
+				{props.children}
+			</Modal>
+		);
 
 	return (
 		<Comp

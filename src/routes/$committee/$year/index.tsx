@@ -50,7 +50,7 @@ function RouteComponent() {
 		return (
 			<Background className="items-start w-full">
 				<div className="flex flex-col items-center justify-center gap-8 px-4">
-					<h1 className="capitalize title">
+					<h1 className="capitalize title text-2xl">
 						{committee}-{year}
 					</h1>
 					<TotalBalance
@@ -73,7 +73,7 @@ function RouteComponent() {
 		<Background className="items-start w-full">
 			<div className="grid md:grid-cols-3 gap-6 px-4 md:px-0">
 				<div className="flex flex-col items-center justify-center gap-8 md:col-span-3">
-					<h1 className="capitalize title">
+					<h1 className="capitalize title text-2xl">
 						{committee}-{year}
 					</h1>
 

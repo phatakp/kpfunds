@@ -61,7 +61,9 @@ export const AmountInput = ({
 
 	return (
 		<FormInputBase {...props}>
-			<InputGroup className={cn("bg-input/30", className)}>
+			<InputGroup
+				className={cn("bg-input/30", props.disabled && "opacity-80", className)}
+			>
 				<InputGroupAddon>
 					<IndianRupeeIcon className="size-3 text-muted-foreground" />
 				</InputGroupAddon>

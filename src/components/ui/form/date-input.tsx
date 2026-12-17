@@ -32,9 +32,10 @@ export const DateInput = (props: Props) => {
 					<Button
 						aria-expanded={open}
 						className={cn(
-							"w-full justify-between sm:min-w-75 capitalize bg-input/30",
+							"w-full justify-between  capitalize bg-input/30",
 							"hover:bg-input/30",
 							open && "border-ring ring-[3px] ring-ring/50",
+							props.disabled && "opacity-80",
 						)}
 						variant="outline"
 						disabled={props.disabled}
