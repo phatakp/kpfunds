@@ -43,9 +43,11 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 				: 0,
 			date: format(txn?.date ?? new Date(), "yyyy-MM-dd"),
 			description: txn?.description ?? "",
+			remarks: txn?.remarks ?? "",
 			txnType: type,
 			isCashTxn: Boolean(txn?.isCashTxn),
-			userId: auth.userId as string,
+			isSelfFunded: Boolean(txn?.isSelfFunded),
+			userId: txn?.userId ?? (auth.userId as string),
 			toUserId: txn?.toUserId ?? "",
 			donation: {
 				flatId: "",
@@ -105,6 +107,19 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 							)}
 						</form.AppField>
 					</div>
+
+					{isExpense && (
+						<form.AppField name={"isSelfFunded"}>
+							{(field) => (
+								<field.BooleanInput
+									label="Is this self funded?"
+									disabled={isDeleting}
+									description={"Balance not updated for self funded"}
+									descClass="text-xs"
+								/>
+							)}
+						</form.AppField>
+					)}
 
 					{isDonation && (
 						<form.AppField name={"donation.isExternal"}>
@@ -193,6 +208,12 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 						</form.AppField>
 					)}
 				</div>
+
+				<form.AppField name={"remarks"}>
+					{(field) => (
+						<field.TextInput label="Additional Remarks" disabled={isDeleting} />
+					)}
+				</form.AppField>
 
 				<div className="flex items-center justify-end gap-4">
 					<form.Subscribe

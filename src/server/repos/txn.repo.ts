@@ -59,6 +59,7 @@ export class TxnRepo {
 			.leftJoin(donations, eq(donations.txnId, transactions.id))
 			.leftJoin(residents, eq(donations.residentId, residents.id))
 			.leftJoin(flats, eq(residents.flatId, flats.id))
+			.where(eq(transactions.isSelfFunded, false))
 			.groupBy(
 				users.id,
 				users.name,

@@ -28,10 +28,12 @@ export const TxnFormSchema = TxnSchema.pick({
 	year: true,
 	txnType: true,
 	isCashTxn: true,
+	isSelfFunded: true,
 	userId: true,
 })
 	.extend({
 		amount: z4.coerce.number<number>(),
+		remarks: z4.preprocess(emptyToUndefined, z4.string().optional()),
 		description: z4.preprocess(emptyToUndefined, z4.string().optional()),
 		toUserId: z4.preprocess(emptyToUndefined, z4.string().optional()),
 		date: z4.string(),
@@ -102,6 +104,16 @@ export const TxnFormSchema = TxnSchema.pick({
 				message: "Receiver is required",
 				input: ctx.value.toUserId,
 				path: ["toUserId"],
+				continue: true, // make this issue continuable (default: false)
+			});
+		}
+
+		if (ctx.value.txnType !== TXN_TYPE.EXPENSE && ctx.value.isSelfFunded) {
+			ctx.issues.push({
+				code: "custom",
+				message: "Only for expense txns",
+				input: ctx.value.isSelfFunded,
+				path: ["isSelfFunded"],
 				continue: true, // make this issue continuable (default: false)
 			});
 		}

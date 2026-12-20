@@ -222,6 +222,7 @@ export function maptoTxn(
 		description: getDescription(data, user, !!to),
 		createdAt: now,
 		updatedAt: now,
+		remarks: data.remarks ?? null,
 	};
 }
 
@@ -236,6 +237,8 @@ export function maptoUpdateTxn(
 		userId,
 		loggedBy,
 		isCashTxn,
+		isSelfFunded,
+		remarks,
 	} = data;
 
 	return {
@@ -243,7 +246,9 @@ export function maptoUpdateTxn(
 		userId,
 		date: new Date(dt_str),
 		isCashTxn,
+		isSelfFunded,
 		loggedBy,
+		remarks: remarks ?? null,
 
 		amountPaise:
 			txn.amountPaise < 0

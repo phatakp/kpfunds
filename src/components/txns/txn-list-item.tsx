@@ -27,10 +27,12 @@ export function TxnListItem({ txn }: Props) {
 				<div className="flex items-center gap-2">
 					<TxnDate txn={txn} />
 					<TxnCashBadge txn={txn} />
+					<TxnSelfFundBadge txn={txn} />
 					<TxnDonationTypeBadge txn={txn} />
 				</div>
 				<TxnDetails txn={txn} />
 				<TxnUser txn={txn} />
+				<TxnRemarks txn={txn} />
 				<TxnAmount txn={txn} className="justify-start" />
 			</TxnListColumn>
 
@@ -47,11 +49,13 @@ export function TxnListItem({ txn }: Props) {
 				<div className="text-foreground flex items-center gap-3 capitalize truncate">
 					<TxnDate txn={txn} />
 					<TxnCashBadge txn={txn} showAll />
+					<TxnSelfFundBadge txn={txn} />
 					<TxnDonationTypeBadge txn={txn} />
 				</div>
 
 				<TxnDetails txn={txn} />
 				<TxnUser txn={txn} />
+				<TxnRemarks txn={txn} />
 			</TxnListColumn>
 
 			<TxnListColumn
@@ -128,6 +132,12 @@ function TxnCashBadge({
 	);
 }
 
+function TxnSelfFundBadge({ txn }: { txn: FullTransaction }) {
+	if (!txn.isSelfFunded) return null;
+
+	return <Badge className="rounded-sm">{"Self-Funded"}</Badge>;
+}
+
 function TxnDonationTypeBadge({ txn }: { txn: FullTransaction }) {
 	if (!txn.donation?.type) return null;
 
@@ -143,6 +153,14 @@ function TxnUser({ txn }: { txn: FullTransaction }) {
 		<span className="text-xs text-muted-foreground capitalize md:text-sm">
 			<strong>{txn.amountPaise < 0 ? "Paid by" : "Receiver"}:</strong>
 			{`${txn.user.name} (${txn.user.flatId})`}
+		</span>
+	);
+}
+
+function TxnRemarks({ txn }: { txn: FullTransaction }) {
+	return (
+		<span className="text-xs text-muted-foreground capitalize">
+			{txn.remarks}
 		</span>
 	);
 }
