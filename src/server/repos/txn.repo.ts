@@ -17,6 +17,7 @@ import {
 	sql,
 	sum,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 import type z4 from "zod/v4";
 import {
 	type DBDonation,
@@ -26,7 +27,6 @@ import {
 	donations,
 	flats,
 	residents,
-	toUserTxns,
 	transactions,
 	users,
 } from "#/db/schema";
@@ -37,6 +37,8 @@ import type { BookingWithItem, FullTransaction, TxnPage } from "#/types/txns";
 import { ConfigRepo } from "./config.repo";
 
 export class TxnRepo {
+	toUserTxns = alias(transactions, "to_user_txns");
+
 	buildLedgerCte(tx: DbConnection) {
 		const txns = tx
 			.select({
@@ -116,11 +118,11 @@ export class TxnRepo {
 		// 1. CTE: Sender + Receiver Link
 		return tx.$with("transfer_links").as(
 			tx
-				.select({ linkId: transactions.id, toUserId: toUserTxns.userId })
+				.select({ linkId: transactions.id, toUserId: this.toUserTxns.userId })
 				.from(transactions)
 				.innerJoin(
-					toUserTxns,
-					eq(transactions.transferKey, toUserTxns.transferKey),
+					this.toUserTxns,
+					eq(transactions.transferKey, this.toUserTxns.transferKey),
 				)
 				.where(
 					and(
@@ -128,7 +130,7 @@ export class TxnRepo {
 						eq(transactions.year, data.year),
 						eq(transactions.txnType, TXN_TYPE.TRANSFER),
 						lt(transactions.amountPaise, 0),
-						not(eq(transactions.userId, toUserTxns.userId)),
+						not(eq(transactions.userId, this.toUserTxns.userId)),
 					),
 				),
 		);

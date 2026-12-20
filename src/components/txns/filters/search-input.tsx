@@ -52,10 +52,7 @@ export function SearchInput() {
 							onBlur={field.handleBlur}
 							onChange={(e) => setQ(e.target.value)}
 							onFocus={(e) => e.target.select()}
-							className={cn(
-								"w-full text-sm h-12",
-								!field.state.value && "text-xs",
-							)}
+							className={cn("w-full text-sm h-12")}
 						/>
 						{field.state.value && (
 							<InputGroupAddon align="inline-end">

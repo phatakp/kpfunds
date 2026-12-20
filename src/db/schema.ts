@@ -1,6 +1,5 @@
 import { type AnyColumn, relations, sql } from "drizzle-orm";
 import {
-	alias,
 	check,
 	index,
 	integer,
@@ -21,12 +20,21 @@ const timestamps = () => ({
 		.default(sql`(unixepoch()*1000)`),
 });
 
-const isEnumCheck = (col: AnyColumn, enumObj: Record<string, string>) =>
-	sql`${col} IS NULL OR ${col} IN (${sql.raw(
+const isEnumCheck = (
+	col: AnyColumn,
+	enumObj: Record<string, string>,
+	nullable = false,
+) => {
+	const colIdent = sql.raw(`"${col.name}"`);
+	const values = sql.raw(
 		Object.values(enumObj)
 			.map((v) => `'${v.replace(/'/g, "''")}'`)
 			.join(", "),
-	)})`;
+	);
+	return nullable
+		? sql`${colIdent} IS NULL OR ${colIdent} IN (${values})`
+		: sql`${colIdent} IN (${values})`;
+};
 
 export const config = sqliteTable("config", {
 	id: integer("id").primaryKey(),
@@ -113,6 +121,7 @@ export const transactions = sqliteTable(
 		transferKey: text("transfer_key"),
 		year: integer("year").notNull(),
 		description: text("description"),
+
 		amountPaise: integer("amount").notNull(),
 		date: integer("date", { mode: "timestamp_ms" }).notNull(),
 		committee: text("committee", {
@@ -129,12 +138,17 @@ export const transactions = sqliteTable(
 			.$type<boolean>() // TS type safety
 			.notNull()
 			.default(false), // 0 = false, 1 = true
+		isSelfFunded: integer("is_self_funded", { mode: "boolean" })
+			.$type<boolean>() // TS type safety
+			.notNull()
+			.default(false), // 0 = false, 1 = true
 		userId: text("user_id")
 			.notNull()
 			.references(() => users.id, { onDelete: "cascade" }),
 		loggedBy: text("logged_by")
 			.notNull()
 			.references(() => users.id, { onDelete: "cascade" }),
+		remarks: text("remarks"),
 		...timestamps(),
 	},
 	(t) => [
@@ -167,17 +181,15 @@ export const donations = sqliteTable(
 	},
 	(t) => [
 		index("donation_type_idx").on(t.type),
-		check("donation_type_check", isEnumCheck(t.type, DONATION_TYPE)),
+		check("donation_type_check", isEnumCheck(t.type, DONATION_TYPE, true)),
 	],
 );
-
-export const toUserTxns = alias(transactions, "to_user_txns");
 
 export const donationItems = sqliteTable(
 	"donation_items",
 	{
 		id: text("id").primaryKey(),
-		year: integer("year"),
+		year: integer("year").notNull(),
 		committee: text("committee", {
 			enum: Object.values(COMMITTEE) as [Committee, ...Committee[]],
 		})

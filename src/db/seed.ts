@@ -89,6 +89,7 @@ async function seedTxns() {
 				date: new Date(Number(t.date)),
 				createdAt: new Date(),
 				updatedAt: new Date(),
+				isSelfFunded: false,
 			})),
 		)
 		.onConflictDoNothing();
@@ -185,18 +186,18 @@ async function seedBookings() {
 
 async function seed() {
 	try {
-		console.log("");
-		// await seedConfig();
-		// await seedFlats();
-		// await seedUsers();
-		// await seedMembers();
-		// await seedResidents();
-		// await seedTxns();
-		// await seedDonations();
-		// await seedItems();
-		// await seedBookings();
+		console.log("Started Seeding...");
+		await seedConfig();
+		await seedFlats();
+		await seedUsers();
+		await seedMembers();
+		await seedResidents();
+		await seedTxns();
+		await seedDonations();
+		await seedItems();
+		await seedBookings();
 		// await updateTxns();
-		await updateDonations();
+		// await updateDonations();
 	} catch (error) {
 		console.error("Error seeding database:", error);
 		process.exit(1);

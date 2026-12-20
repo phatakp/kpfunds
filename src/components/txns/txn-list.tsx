@@ -17,7 +17,7 @@ import { TxnListColumn } from "./txn-list-column";
 import { TxnListItem } from "./txn-list-item";
 
 export function TxnList() {
-	const [show, setShow] = useState(false);
+	const [show, setShow] = useState(true);
 	const options = useTxnFormContext();
 	const form = useTypedAppFormContext({ ...options });
 	const formData = useSelector(form.store, (state) => ({ ...state.values }));

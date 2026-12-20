@@ -26,7 +26,7 @@ export function TxnFilters({ className }: Props) {
 	return (
 		<div
 			className={cn(
-				"flex flex-col gap-4 p-4 bg-secondary transition-all duration-500 ease-in-out",
+				"flex flex-col gap-4 p-4 bg-secondary transition-all duration-500 ease-in-out rounded-none",
 				className,
 			)}
 		>
