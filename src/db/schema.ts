@@ -1,11 +1,11 @@
 import { type AnyColumn, relations, sql } from "drizzle-orm";
 import {
+	alias,
 	check,
 	index,
 	integer,
 	primaryKey,
 	sqliteTable,
-	sqliteView,
 	text,
 	uniqueIndex,
 } from "drizzle-orm/sqlite-core";
@@ -139,7 +139,6 @@ export const transactions = sqliteTable(
 	},
 	(t) => [
 		index("transaction_committee_year_idx").on(t.committee, t.year),
-		index("transaction_transfer_key_user_idx").on(t.transferKey, t.userId),
 		check("transaction_committee_check", isEnumCheck(t.committee, COMMITTEE)),
 		check("transaction_type_check", isEnumCheck(t.txnType, TXN_TYPE)),
 	],
@@ -171,6 +170,8 @@ export const donations = sqliteTable(
 		check("donation_type_check", isEnumCheck(t.type, DONATION_TYPE)),
 	],
 );
+
+export const toUserTxns = alias(transactions, "to_user_txns");
 
 export const donationItems = sqliteTable(
 	"donation_items",

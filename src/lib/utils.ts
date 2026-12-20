@@ -1,10 +1,13 @@
+import { formOptions } from "@tanstack/react-form";
 import type { ClassValue } from "clsx";
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
-import type z4 from "zod/v4";
+import z4 from "zod/v4";
 import type { DBResident, DBTxn } from "#/db/schema";
 import type { TxnFormSchema } from "#/integrations/zod/txn.schema";
+import type { SelectOption } from "#/types/common";
 import type { Committee } from "#/types/enums";
+import type { TxnFilterFormValues } from "#/types/txns";
 import type { UserCheck } from "#/types/users";
 import { COMMITTEE, TXN_TYPE } from "./constants";
 
@@ -65,6 +68,15 @@ export const capitalize = (s: string) => {
 	if (s.length === 0) return s;
 	return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 };
+
+export function getEnumOptions<T extends Record<string, string>>(
+	enumObj: T,
+): SelectOption[] {
+	return (Object.values(enumObj) as [T[keyof T], ...T[keyof T][]]).map((o) => ({
+		value: o,
+		label: capitalize(o),
+	}));
+}
 
 export function extractMessages(errorValue: unknown): string[] {
 	if (!errorValue) return [];
@@ -135,6 +147,24 @@ export function getLinks(
 export const emptyToUndefined = (val: string | undefined) =>
 	val === "" || val === "undefined" || !val ? undefined : val;
 
+// Helper for optional strings: accepts string | undefined, converts "" -> undefined
+export const optionalString = z4
+	.string()
+	.transform((val) =>
+		val === "" || ["undefined", "null"].includes(val) || !val ? undefined : val,
+	)
+	.optional();
+
+// Helper for optional enums: accepts Enum | "" | undefined, converts "" -> undefined
+export const optionalEnum = <T extends Record<string, string>>(enumObj: T) =>
+	z4
+		.union([
+			z4.enum(Object.values(enumObj) as [T[keyof T], ...T[keyof T][]]),
+			z4.literal(""),
+		])
+		.transform((val) => (val === "" ? undefined : val))
+		.optional();
+
 export function getDescription(
 	data: z4.infer<typeof TxnFormSchema>,
 	user: UserCheck,
@@ -146,8 +176,8 @@ export function getDescription(
 		return null;
 	else if (data.txnType === TXN_TYPE.EXPENSE) return data.description as string;
 	else if (data.txnType === TXN_TYPE.TRANSFER && to)
-		return `Transferred to ${user.name} (${user.flatId})`;
-	return `Received from ${user.name} (${user.flatId})`;
+		return `Received from ${user.name} (${user.flatId})`;
+	return `Transferred to ${user.name} (${user.flatId})`;
 }
 
 export function mapToDonation(
@@ -224,4 +254,22 @@ export function maptoUpdateTxn(
 				? txn.description
 				: (description ?? null),
 	};
+}
+
+export function getTxnFilterDefaultValues(committee: Committee, year: number) {
+	const defaultValues: TxnFilterFormValues = {
+		committee,
+		year,
+		mine: false as boolean,
+		donationType: false as boolean,
+		page: 1,
+		txnType: undefined,
+		building: undefined,
+		userId: undefined,
+		query: undefined,
+		donationItemId: undefined,
+	};
+	return formOptions({
+		defaultValues,
+	});
 }

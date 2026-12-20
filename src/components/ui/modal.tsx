@@ -66,7 +66,7 @@ export function Modal({
 	return (
 		<ModalContext.Provider value={{ modalId, closeModal, open, isOpen }}>
 			<Dialog onOpenChange={setOpen} open={open}>
-				<DialogTrigger className={btnClass}>{children}</DialogTrigger>
+				<DialogTrigger className={cn(btnClass)}>{children}</DialogTrigger>
 				<DialogContent
 					className="w-full  p-0 max-w-[calc(100%-2rem)] mr-4 min-w-0"
 					closeBtnClass={closeBtnClass}

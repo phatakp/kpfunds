@@ -1,9 +1,11 @@
 import { PlusIcon } from "lucide-react";
+import { cn } from "#/lib/utils";
 
 type Props = {
 	name?: string;
+	className?: string;
 };
-export function Icon({ name }: Props) {
+export function Icon({ name, className }: Props) {
 	if (name === "donation")
 		return (
 			<svg
@@ -16,7 +18,7 @@ export function Icon({ name }: Props) {
 				strokeWidth="2"
 				strokeLinecap="round"
 				strokeLinejoin="round"
-				className="lucide lucide-credit-card-plus preview-icon"
+				className={cn("lucide lucide-credit-card-plus preview-icon", className)}
 			>
 				<path d="M22 11.354V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h8.536" />
 				<path d="M22 10H2" />
@@ -37,7 +39,10 @@ export function Icon({ name }: Props) {
 				strokeWidth="2"
 				strokeLinecap="round"
 				strokeLinejoin="round"
-				className="lucide lucide-credit-card-minus preview-icon"
+				className={cn(
+					"lucide lucide-credit-card-minus preview-icon",
+					className,
+				)}
 			>
 				<path d="M22 13V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h8.536" />
 				<path d="M22 10H2" />
@@ -57,7 +62,7 @@ export function Icon({ name }: Props) {
 				strokeWidth="2"
 				strokeLinecap="round"
 				strokeLinejoin="round"
-				className="lucide lucide-rotate-ccw-key preview-icon"
+				className={cn("lucide lucide-rotate-ccw-key preview-icon", className)}
 			>
 				<path d="M12 7v6" />
 				<path d="M12 9h2" />
@@ -66,5 +71,5 @@ export function Icon({ name }: Props) {
 				<circle cx="12" cy="15" r="2" />
 			</svg>
 		);
-	return <PlusIcon />;
+	return <PlusIcon className={cn(className)} />;
 }

@@ -2,13 +2,12 @@ import { useUser } from "@clerk/tanstack-react-start";
 import { formOptions } from "@tanstack/react-form";
 import { useNavigate } from "@tanstack/react-router";
 import { MailIcon } from "lucide-react";
+import { useGetFlatsForBuilding } from "#/client/actions/config.actions";
 import { useCreateProfile } from "#/client/actions/users.actions";
 import { NewUserSchema } from "#/integrations/zod/user.schema";
-import { BUILDING, COMMITTEE } from "#/lib/constants";
-import { extractMessages } from "#/lib/utils";
+import { COMMITTEE } from "#/lib/constants";
+import { capitalize, extractMessages } from "#/lib/utils";
 import { Route } from "#/routes/__root";
-import type { Building } from "#/types/enums";
-import { FlatNumberInput } from "@/components/ui/form/flat-number-input";
 import { useAppForm } from "@/components/ui/form/hooks";
 
 export function ProfileForm() {
@@ -16,16 +15,16 @@ export function ProfileForm() {
 	const { isLoaded, isSignedIn, user } = useUser();
 	const navigate = useNavigate();
 	const { mutate: createProfile } = useCreateProfile();
+	const { data: flatOptions = [], isLoading } = useGetFlatsForBuilding();
 
 	const options = formOptions({
 		defaultValues: {
 			id: user?.id as string,
-			firstName: user?.firstName as string,
-			lastName: user?.lastName as string,
+			firstName: capitalize(user?.firstName as string),
+			lastName: capitalize(user?.lastName as string),
 			email: user?.emailAddresses[0]?.emailAddress as string,
 			imageUrl: user?.imageUrl ?? null,
-			building: BUILDING.A as Building,
-			flat: 0,
+			flatId: "",
 		},
 	});
 
@@ -91,11 +90,16 @@ export function ProfileForm() {
 					)}
 				</form.AppField>
 
-				<FlatNumberInput
-					form={form}
-					fields={{ building: "building", flat: "flat" }}
-					labelClass="bg-card"
-				/>
+				<form.AppField name={"flatId"}>
+					{(field) => (
+						<field.FlatNumberInput
+							label={"Flat Number"}
+							labelClass="bg-card"
+							options={flatOptions}
+							isLoading={isLoading}
+						/>
+					)}
+				</form.AppField>
 
 				<form.SubmitButton label="Submit" className="w-full" />
 			</form.AppForm>

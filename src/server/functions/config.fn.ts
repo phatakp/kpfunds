@@ -18,7 +18,7 @@ export const getConfigValues = createServerFn({ method: "GET" })
 
 export const getFlatsForBuilding = createServerFn({ method: "GET" })
 	.middleware([baseMiddleware])
-	.validator(z4.enum(Object.values(BUILDING)))
+	.validator(z4.union([z4.enum(Object.values(BUILDING)), z4.undefined()]))
 	.handler(async ({ context, data }) => {
 		try {
 			return await configService.getFlatsForBuilding(context.db, data);
@@ -30,13 +30,25 @@ export const getFlatsForBuilding = createServerFn({ method: "GET" })
 
 export const getResidentsForFlat = createServerFn({ method: "GET" })
 	.middleware([baseMiddleware])
-	.validator(z4.string())
+	.validator(z4.union([z4.string(), z4.undefined()]))
 	.handler(async ({ context, data }) => {
 		try {
 			return await configService.getResidentsForFlat(context.db, data);
 		} catch (error) {
 			console.error(error);
 			throw new Error("Residents could not be retrieved");
+		}
+	});
+
+export const getResidentById = createServerFn({ method: "GET" })
+	.middleware([baseMiddleware])
+	.validator(z4.string())
+	.handler(async ({ context, data }) => {
+		try {
+			return await configService.getResidentById(context.db, data);
+		} catch (error) {
+			console.error(error);
+			throw new Error("Resident not found");
 		}
 	});
 

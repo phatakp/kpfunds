@@ -36,7 +36,7 @@ export function NavLink({
 		<>
 			<span
 				className={cn(
-					"font-semibold text-base font-sans text-foreground hidden md:inline-flex",
+					"font-semibold text-base font-sans hidden md:inline-flex text-foreground",
 					!isActive && "text-muted-foreground",
 				)}
 			>
@@ -58,7 +58,7 @@ export function NavLink({
 		return (
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
-					<Button variant="ghost" size={"sm"} className="relative">
+					<Button variant={"ghost"} className="relative">
 						{btn}
 					</Button>
 				</DropdownMenuTrigger>

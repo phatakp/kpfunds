@@ -1,12 +1,13 @@
-import type z4 from "zod/v4";
 import { useTypedAppFormContext } from "#/components/ui/form/hooks";
-import type { TxnFilterSchema } from "#/integrations/zod/txn.schema";
+import { cn } from "#/lib/utils";
 import { Route } from "#/routes/__root";
+import { useTxnFormContext } from "./txn-filter-context";
 
 type Props = {
-	options: { defaultValues: z4.infer<typeof TxnFilterSchema> };
+	className?: string;
 };
-export function YearFilter({ options }: Props) {
+export function YearFilter({ className }: Props) {
+	const options = useTxnFormContext();
 	const form = useTypedAppFormContext({ ...options });
 	const { config } = Route.useRouteContext();
 	const years = Array.from({ length: 5 }, (_, i) => config.activeYear - i)
@@ -16,9 +17,14 @@ export function YearFilter({ options }: Props) {
 	return (
 		<form.AppField name={"year"}>
 			{(field) => (
-				<div className="grid gap-1 w-full md:w-fit">
-					<span className="text-sm">{`Filter by Year`}</span>
-					<field.SelectInput label={``} options={years} entity="Year" />
+				<div className={cn("flex items-center gap-4 w-full px-2", className)}>
+					<span className="text-sm whitespace-nowrap text-muted-foreground">{`Showing for Year`}</span>
+					<field.SelectInput
+						label={``}
+						options={years}
+						entity="Year"
+						className="w-fit"
+					/>
 				</div>
 			)}
 		</form.AppField>

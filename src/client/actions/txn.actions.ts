@@ -13,6 +13,7 @@ import {
 	TXN_KEYS,
 	txnOptions,
 } from "@/client/queries/txn.queries";
+import { CONFIG_KEYS } from "../queries/config.queries";
 
 export function useCommitteeTotals(committee: Committee) {
 	return useQuery(committeeTotalOptions(committee));
@@ -39,10 +40,12 @@ export function useCreateTxn() {
 		onError: (error) => {
 			errorToast("Error", error.message ?? "Could not process request");
 		},
-		onSuccess: (data) => {
+		onSuccess: (data, variables) => {
 			queryClient.invalidateQueries({
 				queryKey: TXN_KEYS.all,
 			});
+			if (variables.data.donation.flatId)
+				queryClient.invalidateQueries({ queryKey: CONFIG_KEYS.residents() });
 			closeModal(modalId);
 			successToast(`${capitalize(data.txnType)} created successfully`);
 		},
@@ -58,10 +61,12 @@ export function useUpdateTxn() {
 		onError: (error) => {
 			errorToast("Error", error.message ?? "Could not process request");
 		},
-		onSuccess: (data) => {
+		onSuccess: (data, variables) => {
 			queryClient.invalidateQueries({
 				queryKey: TXN_KEYS.all,
 			});
+			if (variables.data.donation.flatId)
+				queryClient.invalidateQueries({ queryKey: CONFIG_KEYS.residents() });
 			closeModal(modalId);
 			successToast(`${capitalize(data.txnType)} updated successfully`);
 		},

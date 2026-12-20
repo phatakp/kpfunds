@@ -1,6 +1,5 @@
 import { Search, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import type z4 from "zod/v4";
 import { useTypedAppFormContext } from "#/components/ui/form/hooks";
 import {
 	InputGroup,
@@ -8,12 +7,11 @@ import {
 	InputGroupButton,
 	InputGroupInput,
 } from "#/components/ui/input-group";
-import type { TxnFilterSchema } from "#/integrations/zod/txn.schema";
+import { cn } from "#/lib/utils";
+import { useTxnFormContext } from "./txn-filter-context";
 
-type Props = {
-	options: { defaultValues: z4.infer<typeof TxnFilterSchema> };
-};
-export function SearchInput({ options }: Props) {
+export function SearchInput() {
+	const options = useTxnFormContext();
 	const form = useTypedAppFormContext({ ...options });
 	const [q, setQ] = useState<string | undefined>(undefined);
 
@@ -36,35 +34,46 @@ export function SearchInput({ options }: Props) {
 	return (
 		<form.AppField name={"query"}>
 			{(field) => (
-				<InputGroup className={"bg-input/30"}>
-					<InputGroupAddon>
-						<Search />
-					</InputGroupAddon>
-					<InputGroupInput
-						placeholder={"Search.. e.g John Doe or A-403"}
-						name={field.name}
-						value={q}
-						onBlur={field.handleBlur}
-						onChange={(e) => setQ(e.target.value)}
-						onFocus={(e) => e.target.select()}
-						className="w-full"
-					/>
-					{field.state.value && (
-						<InputGroupAddon align="inline-end">
-							<InputGroupButton
-								variant={"secondary"}
-								aria-label="Clear"
-								title="Clear"
-								size="icon-xs"
-								onClick={() => {
-									field.setValue(undefined);
-								}}
-							>
-								<XIcon />
-							</InputGroupButton>
+				<div className="grid gap-0.5">
+					<InputGroup
+						className={cn(
+							"bg-input transition-all duration-500 ease-in-out w-full",
+						)}
+					>
+						<InputGroupAddon>
+							<Search />
 						</InputGroupAddon>
-					)}
-				</InputGroup>
+						<InputGroupInput
+							placeholder={
+								"Search txns... e.g. A-401 or John Doe or description"
+							}
+							name={field.name}
+							value={q}
+							onBlur={field.handleBlur}
+							onChange={(e) => setQ(e.target.value)}
+							onFocus={(e) => e.target.select()}
+							className={cn(
+								"w-full text-sm h-12",
+								!field.state.value && "text-xs",
+							)}
+						/>
+						{field.state.value && (
+							<InputGroupAddon align="inline-end">
+								<InputGroupButton
+									variant={"secondary"}
+									aria-label="Clear"
+									title="Clear"
+									size="icon-xs"
+									onClick={() => {
+										field.setValue(undefined);
+									}}
+								>
+									<XIcon />
+								</InputGroupButton>
+							</InputGroupAddon>
+						)}
+					</InputGroup>
+				</div>
 			)}
 		</form.AppField>
 	);

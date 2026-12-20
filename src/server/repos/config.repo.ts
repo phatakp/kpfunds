@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import {
 	config,
 	type DBConfig,
@@ -8,7 +8,6 @@ import {
 } from "#/db/schema";
 import type { DbConnection } from "#/types/common";
 import type { Building } from "#/types/enums";
-import type { FlatIdCheck } from "#/types/users";
 
 export class ConfigRepo {
 	async getConfigValues(tx: DbConnection) {
@@ -17,30 +16,29 @@ export class ConfigRepo {
 		return config;
 	}
 
-	async getFlat(tx: DbConnection, data: FlatIdCheck) {
+	async getFlat(tx: DbConnection, id: string) {
 		const flat = await tx.query.flats.findFirst({
-			where: and(
-				eq(flats.building, data.building),
-				eq(flats.flatNumber, data.flatNumber),
-			),
+			where: eq(flats.id, id),
 		});
 		if (!flat) throw new Error("Flat not found");
 		return flat;
 	}
 
-	async getFlatsForBuilding(tx: DbConnection, building: Building) {
+	async getFlatsForBuilding(tx: DbConnection, building?: Building) {
 		const flat = await tx.query.flats.findMany({
-			where: eq(flats.building, building),
-			columns: { flatNumber: true },
+			where: building ? eq(flats.building, building) : undefined,
+			columns: { id: true },
 		});
-		return flat.map((f) => f.flatNumber);
+		return flat.map((f) => f.id);
 	}
 
-	async getResidentsForFlat(tx: DbConnection, flat: string) {
+	async getResidentsForFlat(tx: DbConnection, flat?: string) {
 		const res = await tx.query.residents.findMany({
-			where: eq(residents.flatId, flat),
+			where: flat ? eq(residents.flatId, flat) : undefined,
+			columns: { id: true },
+			orderBy: asc(residents.id),
 		});
-		return res as DBResident[];
+		return res.map((r) => r.id);
 	}
 
 	async getResidentById(tx: DbConnection, id: string) {

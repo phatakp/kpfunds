@@ -11,15 +11,15 @@ class ConfigService {
 		return await this._repo.getConfigValues(tx);
 	}
 
-	async getFlat(tx: DbConnection, data: FlatIdCheck) {
+	async getFlat(tx: DbConnection, data: string) {
 		return await this._repo.getFlat(tx, data);
 	}
 
-	async getFlatsForBuilding(tx: DbConnection, data: Building) {
+	async getFlatsForBuilding(tx: DbConnection, data?: Building) {
 		return await this._repo.getFlatsForBuilding(tx, data);
 	}
 
-	async getResidentsForFlat(tx: DbConnection, flat: string) {
+	async getResidentsForFlat(tx: DbConnection, flat?: string) {
 		return await this._repo.getResidentsForFlat(tx, flat);
 	}
 

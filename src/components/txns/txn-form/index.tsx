@@ -1,4 +1,4 @@
-import { formOptions, useSelector } from "@tanstack/react-form";
+import { formOptions } from "@tanstack/react-form";
 import { format } from "date-fns";
 import { useState } from "react";
 import type z4 from "zod/v4";
@@ -7,17 +7,17 @@ import {
 	useDeleteTxn,
 	useUpdateTxn,
 } from "#/client/actions/txn.actions";
+import { useGetMemberOptions } from "#/client/actions/users.actions";
+import { Badge } from "#/components/ui/badge";
 import { useAppForm } from "#/components/ui/form/hooks";
 import { TxnFormSchema } from "#/integrations/zod/txn.schema";
 import { TXN_TYPE } from "#/lib/constants";
 import { normalizeMoney } from "#/lib/utils";
 import { Route } from "#/routes/__root";
-import type { Building, Committee, TxnType } from "#/types/enums";
+import type { Committee, TxnType } from "#/types/enums";
 import type { FullTransaction } from "#/types/txns";
 import { Button } from "@/components/ui/button";
 import { DonorNameInput } from "./donor-name-input";
-import { FlatInput } from "./flat-input";
-import { UserInput } from "./user-input";
 
 type Props = {
 	committee: Committee;
@@ -28,11 +28,10 @@ type Props = {
 export function TxnForm({ committee, year, type, txn }: Props) {
 	const { auth } = Route.useRouteContext();
 	const isEditing = Boolean(txn?.id);
+	const isDonation = type === TXN_TYPE.DONATION;
+	const isExpense = type === TXN_TYPE.EXPENSE;
+	const isTransfer = type === TXN_TYPE.TRANSFER;
 	const [isDeleting, setIsDeleting] = useState(false);
-	const [building, flat] = txn?.donation?.resident?.flatId?.split("-") ?? [
-		undefined,
-		undefined,
-	];
 
 	const txnFormOptions = formOptions({
 		defaultValues: {
@@ -47,11 +46,10 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 			txnType: type,
 			isCashTxn: Boolean(txn?.isCashTxn),
 			userId: auth.userId as string,
-			toUserId: "" as string | undefined,
+			toUserId: txn?.toUserId ?? "",
 			donation: {
-				building: building ? (building as Building) : "",
-				flat: flat ? Number(flat) : 0,
-				donorName: txn?.donation?.resident?.name ?? "",
+				flatId: "",
+				residentId: txn?.donation?.resident?.id ?? "",
 				isExternal: Boolean(txn?.donation?.isExternal),
 			},
 		} as z4.infer<typeof TxnFormSchema>,
@@ -69,17 +67,28 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 		},
 	});
 
-	// const error = useSelector(form.store, (state) => state.errorMap);
+	const { data: memberOptions = [], isLoading: loading1 } =
+		useGetMemberOptions(committee);
+
+	// const resident = useSelector(form.store, (state) => state.errorMap);
 	// console.log(JSON.stringify(error, null, 4));
 
 	return (
 		<form
-			className="flex flex-col gap-7"
+			className="flex flex-col gap-8"
 			onSubmit={(e) => {
 				e.preventDefault();
 				form.handleSubmit();
 			}}
 		>
+			<Badge
+				variant={"success"}
+				className="capitalize text-base md:text-lg mx-auto py-2 w-full rounded-sm"
+			>
+				You are {isDeleting ? "Deleting" : isEditing ? "Editing" : "Adding"}{" "}
+				{committee} {type}
+			</Badge>
+
 			<form.AppForm>
 				<form.ErrorMap />
 				<div className="flex flex-col gap-6">
@@ -97,25 +106,24 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 						</form.AppField>
 					</div>
 
-					<form.AppField name={"donation.isExternal"}>
-						{(field) => (
-							<field.BooleanInput
-								isBoolean
-								label="External donation? Not from resident"
-								disabled={isEditing || isDeleting}
-							/>
-						)}
-					</form.AppField>
+					{isDonation && (
+						<form.AppField name={"donation.isExternal"}>
+							{(field) => (
+								<field.BooleanInput
+									label="External donation? Not from resident"
+									disabled={isEditing || isDeleting}
+								/>
+							)}
+						</form.AppField>
+					)}
 
 					<form.Subscribe
 						selector={(state) => ({
 							isExternal: !!state.values.donation?.isExternal,
-							building: state.values.donation?.building,
-							flat: state.values.donation?.flat,
 						})}
 					>
-						{({ isExternal, building, flat }) => {
-							if (isExternal)
+						{({ isExternal }) => {
+							if (isExternal || isExpense)
 								return (
 									<form.AppField name={"description"}>
 										{(field) => (
@@ -127,50 +135,85 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 									</form.AppField>
 								);
 
-							return (
-								<div className="flex flex-col gap-6">
-									<FlatInput
-										options={txnFormOptions}
-										isDeleting={isDeleting}
-										isEditing={isEditing}
-									/>
+							if (!isDonation) return null;
 
-									{!!building && !!flat && (
-										<DonorNameInput
-											options={txnFormOptions}
-											isDeleting={isDeleting}
-											isEditing={isEditing}
-										/>
-									)}
-								</div>
+							return (
+								<DonorNameInput
+									options={txnFormOptions}
+									isDeleting={isDeleting}
+									isEditing={isEditing}
+								/>
 							);
 						}}
 					</form.Subscribe>
 
-					<UserInput options={txnFormOptions} isDeleting={isDeleting} />
-
-					<form.AppField name={"isCashTxn"}>
+					<form.AppField name={"userId"}>
 						{(field) => (
-							<field.BooleanInput
-								isBoolean
-								label="Is Cash Txn?"
+							<field.SelectInput
+								label={isDonation ? "Receiver" : "Paid By"}
+								entity={"User"}
+								options={memberOptions}
+								isLoading={loading1}
 								disabled={isDeleting}
 							/>
 						)}
 					</form.AppField>
+
+					<form.Subscribe
+						selector={(state) => ({
+							userId: state.values.userId,
+						})}
+					>
+						{({ userId }) => {
+							if (!isTransfer) return null;
+							const options = memberOptions.filter((o) => o.value !== userId);
+							return (
+								<form.AppField name={"toUserId"}>
+									{(field) => (
+										<field.SelectInput
+											label={"Receiver"}
+											entity={"User"}
+											options={options}
+											disabled={isDeleting}
+										/>
+									)}
+								</form.AppField>
+							);
+						}}
+					</form.Subscribe>
+
+					{isDonation && (
+						<form.AppField name={"isCashTxn"}>
+							{(field) => (
+								<field.BooleanInput
+									label="Is Cash Txn?"
+									disabled={isDeleting}
+								/>
+							)}
+						</form.AppField>
+					)}
 				</div>
 
 				<div className="flex items-center justify-end gap-4">
-					{auth.role === "ADMIN" && isEditing && !isDeleting && (
-						<Button
-							type="button"
-							variant="destructive"
-							size={"sm"}
-							onClick={() => setIsDeleting(true)}
-						>
-							Delete
-						</Button>
-					)}
+					<form.Subscribe
+						selector={(state) => ({
+							isDirty: state.isDirty,
+						})}
+					>
+						{({ isDirty }) => {
+							if (!isDirty && auth.role === "ADMIN" && isEditing && !isDeleting)
+								return (
+									<Button
+										type="button"
+										variant="destructive"
+										size={"sm"}
+										onClick={() => setIsDeleting(true)}
+									>
+										Delete
+									</Button>
+								);
+						}}
+					</form.Subscribe>
 					{auth.role === "ADMIN" && isDeleting && (
 						<Button
 							type="button"

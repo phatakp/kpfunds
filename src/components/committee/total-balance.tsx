@@ -123,7 +123,7 @@ export function TotalBalance({
 			</CardContent>
 			{isActiveMember && (
 				<CardFooter>
-					<TxnButton committee={committee} year={year} />
+					<TxnButton variant={"secondary"} committee={committee} year={year} />
 				</CardFooter>
 			)}
 		</Card>

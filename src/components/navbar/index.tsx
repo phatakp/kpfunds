@@ -45,13 +45,7 @@ export function Navbar() {
 						href="/"
 						title="Home"
 						icon={
-							<Image
-								src={"/home.png"}
-								width={32}
-								height={32}
-								alt="logo-1"
-								className="md:hidden"
-							/>
+							<Image src={"/home.png"} width={24} height={24} alt="logo-1" />
 						}
 					/>
 
@@ -60,13 +54,7 @@ export function Navbar() {
 						title="Cultural"
 						partial="/cultural/"
 						icon={
-							<Image
-								src={"/hindu.png"}
-								width={36}
-								height={36}
-								alt="logo-3"
-								className="md:hidden"
-							/>
+							<Image src={"/hindu.png"} width={36} height={36} alt="logo-3" />
 						}
 						isDropdown={culturalLinks.length > 1}
 						dropdownLinks={culturalLinks}
@@ -77,13 +65,7 @@ export function Navbar() {
 						title="Temple"
 						partial="/temple/"
 						icon={
-							<Image
-								src={"/temple.png"}
-								width={40}
-								height={32}
-								alt="logo-2"
-								className="md:hidden pb-1"
-							/>
+							<Image src={"/temple.png"} width={36} height={36} alt="logo-2" />
 						}
 						isDropdown={templeLinks.length > 1}
 						dropdownLinks={templeLinks}

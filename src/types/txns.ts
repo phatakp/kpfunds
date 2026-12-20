@@ -1,12 +1,14 @@
+import type z4 from "zod/v4";
 import type {
 	DBBooking,
 	DBDonation,
 	DBDonationItem,
-	DBFlat,
 	DBResident,
 	DBTxn,
 	DBUser,
 } from "#/db/schema";
+import type { TxnFilterSchema } from "#/integrations/zod/txn.schema";
+import type { getTxnFilterDefaultValues } from "#/lib/utils";
 import type { getMemberTotal } from "#/server/functions/txns.fn";
 import type { PageMeta } from "./common";
 
@@ -19,6 +21,7 @@ export type BookingWithItem = Pick<
 };
 
 export type FullTransaction = DBTxn & {
+	toUserId: string | null;
 	donation:
 		| (DBDonation & {
 				resident: DBResident | null;
@@ -31,3 +34,6 @@ export type FullTransaction = DBTxn & {
 export type TxnPage = PageMeta & {
 	items: FullTransaction[];
 };
+
+export type TxnFilterFormOptions = ReturnType<typeof getTxnFilterDefaultValues>;
+export type TxnFilterFormValues = z4.input<typeof TxnFilterSchema>;

@@ -1,25 +1,25 @@
 import { createSelectSchema } from "drizzle-zod";
 import z4 from "zod/v4";
 import { transactions } from "#/db/schema";
-import { BUILDING, COMMITTEE, DONATION_TYPE, TXN_TYPE } from "#/lib/constants";
-import { emptyToUndefined } from "#/lib/utils";
+import { BUILDING, COMMITTEE, TXN_TYPE } from "#/lib/constants";
+import { emptyToUndefined, optionalEnum } from "#/lib/utils";
 
 export const TxnSchema = createSelectSchema(transactions);
 
 export const TxnFilterSchema = z4.object({
 	committee: z4.enum(Object.values(COMMITTEE)),
-	txnType: z4.enum(Object.values(TXN_TYPE)),
+	txnType: optionalEnum(TXN_TYPE),
 	year: z4.coerce.number<number>(),
 	page: z4.coerce.number<number>(),
 	mine: z4.coerce.boolean<boolean>(),
-	building: z4.union([z4.enum(Object.values(BUILDING)), z4.undefined()]),
-	donationType: z4.union([
-		z4.enum(Object.values(DONATION_TYPE)),
-		z4.undefined(),
-	]),
-	query: z4.union([z4.string(), z4.undefined()]),
-	donationItemId: z4.union([z4.string(), z4.undefined()]),
-	userId: z4.union([z4.string(), z4.undefined()]),
+	building: z4.preprocess(
+		emptyToUndefined,
+		z4.enum(Object.values(BUILDING)).optional(),
+	),
+	donationType: z4.coerce.boolean<boolean>(),
+	query: z4.preprocess(emptyToUndefined, z4.string().optional()),
+	donationItemId: z4.preprocess(emptyToUndefined, z4.string().optional()),
+	userId: z4.preprocess(emptyToUndefined, z4.string().optional()),
 });
 
 export const TxnFormSchema = TxnSchema.pick({
@@ -36,12 +36,8 @@ export const TxnFormSchema = TxnSchema.pick({
 		toUserId: z4.preprocess(emptyToUndefined, z4.string().optional()),
 		date: z4.string(),
 		donation: z4.object({
-			donorName: z4.preprocess(emptyToUndefined, z4.string().optional()),
-			building: z4.preprocess(
-				emptyToUndefined,
-				z4.enum(Object.values(BUILDING)).optional(),
-			),
-			flat: z4.coerce.number<number>(),
+			residentId: z4.preprocess(emptyToUndefined, z4.string().optional()),
+			flatId: z4.preprocess(emptyToUndefined, z4.string().optional()),
 			isExternal: z4.coerce.boolean<boolean>(),
 		}),
 	})
@@ -57,8 +53,9 @@ export const TxnFormSchema = TxnSchema.pick({
 		}
 
 		if (
-			ctx.value.txnType === TXN_TYPE.DONATION &&
-			!!ctx.value.donation?.isExternal &&
+			((ctx.value.txnType === TXN_TYPE.DONATION &&
+				!!ctx.value.donation?.isExternal) ||
+				ctx.value.txnType === TXN_TYPE.EXPENSE) &&
 			!ctx.value.description
 		) {
 			ctx.issues.push({
@@ -73,13 +70,13 @@ export const TxnFormSchema = TxnSchema.pick({
 		if (
 			ctx.value.txnType === TXN_TYPE.DONATION &&
 			!ctx.value.donation?.isExternal &&
-			!ctx.value.donation?.donorName
+			!ctx.value.donation?.residentId
 		) {
 			ctx.issues.push({
 				code: "custom",
-				message: "Donor Name is required",
-				input: ctx.value.donation?.donorName,
-				path: ["donation.donorName"],
+				message: "Donor is required",
+				input: ctx.value.donation?.residentId,
+				path: ["donation.residentId"],
 				continue: true, // make this issue continuable (default: false)
 			});
 		}
@@ -87,27 +84,24 @@ export const TxnFormSchema = TxnSchema.pick({
 		if (
 			ctx.value.txnType === TXN_TYPE.DONATION &&
 			!ctx.value.donation?.isExternal &&
-			!ctx.value.donation?.building
-		) {
-			ctx.issues.push({
-				code: "custom",
-				message: "Building is required",
-				input: ctx.value.donation?.building,
-				path: ["donation.building"],
-				continue: true, // make this issue continuable (default: false)
-			});
-		}
-
-		if (
-			ctx.value.txnType === TXN_TYPE.DONATION &&
-			!ctx.value.donation?.isExternal &&
-			!ctx.value.donation?.flat
+			!ctx.value.donation?.residentId &&
+			!ctx.value.donation?.flatId
 		) {
 			ctx.issues.push({
 				code: "custom",
 				message: "Flat is required",
-				input: ctx.value.donation?.flat,
-				path: ["donation.flat"],
+				input: ctx.value.donation?.flatId,
+				path: ["donation.flatId"],
+				continue: true, // make this issue continuable (default: false)
+			});
+		}
+
+		if (ctx.value.txnType === TXN_TYPE.TRANSFER && !ctx.value.toUserId) {
+			ctx.issues.push({
+				code: "custom",
+				message: "Receiver is required",
+				input: ctx.value.toUserId,
+				path: ["toUserId"],
 				continue: true, // make this issue continuable (default: false)
 			});
 		}

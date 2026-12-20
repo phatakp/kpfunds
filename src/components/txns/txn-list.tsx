@@ -1,52 +1,25 @@
-import { formOptions, useSelector } from "@tanstack/react-form";
-import type z4 from "zod/v4";
+import { useSelector } from "@tanstack/react-form";
+import { FunnelIcon, FunnelXIcon } from "lucide-react";
+import { useState } from "react";
 import { useGetTransactions } from "#/client/actions/txn.actions";
-import { useGetMemberOptions } from "#/client/actions/users.actions";
-import { TxnFilterSchema } from "#/integrations/zod/txn.schema";
 import { TXN_TYPE } from "#/lib/constants";
 import { cn, normalizeMoney } from "#/lib/utils";
-import type { Building, Committee, DonationType } from "#/types/enums";
-import { useAppForm } from "@/components/ui/form/hooks";
-import { Modal } from "@/components/ui/modal";
-import { Amount } from "../shared/amount";
-import { PaginationBar } from "../shared/pagination-bar";
-import { Skeleton } from "../ui/skeleton";
-import { BuildingFilter } from "./filters/building-filter";
-import { DonationTypeFilter } from "./filters/donation-type-filter";
-import { MineFilter } from "./filters/mine-filter";
-import { SearchInput } from "./filters/search-input";
-import { TxnTypeFilter } from "./filters/txn-type-filter";
-import { UserFilter } from "./filters/user-filter";
-import { YearFilter } from "./filters/year-filter";
+import { Amount } from "@/components/shared/amount";
+import { PaginationBar } from "@/components/shared/pagination-bar";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { useTypedAppFormContext } from "@/components/ui/form/hooks";
+import { useTxnFormContext } from "./filters/txn-filter-context";
+import { TxnFilters } from "./filters/txn-filters";
 import { TxnForm } from "./txn-form";
+import { TxnItemLoader } from "./txn-item-loader";
+import { TxnListColumn } from "./txn-list-column";
 import { TxnListItem } from "./txn-list-item";
 
-type Props = {
-	committee: Committee;
-	year: number;
-};
-export function TxnList({ committee, year }: Props) {
-	const txnFormOptions = formOptions({
-		defaultValues: {
-			committee,
-			txnType: TXN_TYPE.DONATION,
-			year,
-			building: undefined as Building | undefined,
-			donationType: undefined as DonationType | undefined,
-			mine: false as boolean,
-			userId: undefined as string | undefined,
-			page: 1,
-			query: undefined as string | undefined,
-			donationItemId: undefined as string | undefined,
-		} satisfies z4.infer<typeof TxnFilterSchema>,
-	});
-
-	const form = useAppForm({
-		...txnFormOptions,
-		validators: { onChange: TxnFilterSchema },
-		onSubmit: () => {},
-	});
-
+export function TxnList() {
+	const [show, setShow] = useState(false);
+	const options = useTxnFormContext();
+	const form = useTypedAppFormContext({ ...options });
 	const formData = useSelector(form.store, (state) => ({ ...state.values }));
 
 	const {
@@ -58,18 +31,8 @@ export function TxnList({ committee, year }: Props) {
 			pageSize: 10,
 			totalPages: 0,
 		},
-		isPending,
+		isLoading,
 	} = useGetTransactions(formData);
-	const { data: memberOptions = [], isPending: isMemberLoading } =
-		useGetMemberOptions(committee);
-	if (isPending || isMemberLoading)
-		return (
-			<div className="flex flex-col w-full gap-4">
-				{Array.from({ length: 10 }, (_, i) => i).map((i) => (
-					<Skeleton key={i} className="h-16 w-full" />
-				))}
-			</div>
-		);
 
 	const { items, ...meta } = txnPage;
 
@@ -80,96 +43,112 @@ export function TxnList({ committee, year }: Props) {
 		form.setFieldValue("page", Math.max(1, formData.page - 1));
 
 	return (
-		<div className="flex flex-col w-full bg-background gap-6 py-8">
-			<h2 className="title text-base px-4">Filters</h2>
-
-			<form
-				className="px-4"
-				onSubmit={(e) => {
-					e.preventDefault();
-					form.handleSubmit();
-				}}
-			>
-				<form.AppForm>
-					<div className="flex gap-6 flex-wrap items-end justify-between">
-						<TxnTypeFilter options={txnFormOptions} />
-						{formData.txnType === TXN_TYPE.DONATION && (
-							<BuildingFilter options={txnFormOptions} />
-						)}
-						<UserFilter
-							options={txnFormOptions}
-							memberOptions={memberOptions}
-						/>
-						<YearFilter options={txnFormOptions} />
-						<MineFilter options={txnFormOptions} />
-						{formData.txnType === TXN_TYPE.DONATION && (
-							<DonationTypeFilter
-								options={txnFormOptions}
-								committee={committee}
-							/>
-						)}
-						<SearchInput options={txnFormOptions} />
-					</div>
-				</form.AppForm>
-			</form>
-
-			<div className="flex flex-col w-full">
-				<div className="grid grid-cols-12 gap-1 items-center  bg-primary text-primary-foreground p-4 font-semibold">
-					<span className="hidden md:inline-flex">Date</span>
-					<span className="col-span-8 md:col-span-5">Details</span>
-					<span className="hidden md:inline-flex">
-						{formData.txnType !== TXN_TYPE.DONATION ? "Mode" : "Flat"}
-					</span>
-					<span className="hidden md:inline-flex md:col-span-3">
-						{formData.txnType === TXN_TYPE.TRANSFER ? "Counter User" : "User"}
-					</span>
-					<span className="col-span-4 md:col-span-2 text-right">Amount</span>
-				</div>
-
-				{txnPage?.items.map((txn, i) => (
-					<Modal
-						key={txn.id}
-						headerClass={cn(
-							"bg-linear-to-br from-primary via-primary/60 to-primary/30 p-4 text-primary-foreground rounded-t-lg text-xl",
-						)}
-						closeBtnClass="text-primary-foreground hover:text-accent"
-						btnClass={cn(
-							"grid grid-cols-12 gap-1 items-center text-sm px-4 py-6 md:py-4 justify-start w-full text-left",
-							i % 2 === 1 && "bg-muted text-muted-foreground",
-						)}
-						title={`Update ${txn.txnType}`}
-						content={
-							<TxnForm
-								committee={txn.committee}
-								year={txn.year}
-								type={txn.txnType}
-								txn={txn}
-							/>
-						}
+		<Card className="flex flex-col w-full p-0">
+			<CardHeader className="grid grid-cols-12 gap-1 items-center bg-primary text-primary-foreground p-4 pb-2 font-semibold rounded-t-lg">
+				<TxnListColumn size="sm" className="col-span-2">
+					<Button
+						variant={"ghost"}
+						size={"icon-sm"}
+						onClick={() => setShow((p) => !p)}
 					>
-						<TxnListItem txn={txn} />
-					</Modal>
-				))}
+						{show ? (
+							<FunnelXIcon className=" size-4" />
+						) : (
+							<FunnelIcon className=" size-4" />
+						)}
+					</Button>
+				</TxnListColumn>
+				<TxnListColumn size="sm" className="col-span-10 grid gap-1">
+					Transaction Details
+					<span className="text-xs text-muted">Click on row to edit</span>
+				</TxnListColumn>
 
-				{meta?.total === 0 ? (
-					<div className="text-lg font-bold w-full p-4">No Records found</div>
+				<TxnListColumn size="md" className="">
+					<Button
+						variant={"ghost"}
+						size={"icon-sm"}
+						onClick={() => setShow((p) => !p)}
+					>
+						{show ? (
+							<FunnelXIcon className=" size-4" />
+						) : (
+							<FunnelIcon className=" size-4" />
+						)}
+					</Button>
+				</TxnListColumn>
+				<TxnListColumn size="md" className="col-span-8">
+					Transaction Details
+				</TxnListColumn>
+				<TxnListColumn size="md" className="col-span-3 justify-end pr-4">
+					Amount
+				</TxnListColumn>
+			</CardHeader>
+
+			<CardContent className="p-0 rounded-b-xl -mt-4">
+				{isLoading ? (
+					<TxnItemLoader />
 				) : (
-					<div className="flex items-center w-full justify-between bg-background p-4 border-b">
-						<span className="font-semibold">Total Amount (with filters)</span>
-						<Amount
-							amount={normalizeMoney(meta.totalAmt)}
-							className="text-xl"
+					<>
+						<TxnFilters
+							className={cn(show ? "h-full opacity-100" : "h-0 opacity-0")}
 						/>
-					</div>
-				)}
 
-				<PaginationBar
-					meta={meta}
-					setPage={setPage}
-					nextPage={nextPage}
-					prevPage={prevPage}
-				/>
-			</div>
-		</div>
+						<PaginationBar
+							meta={meta}
+							setPage={setPage}
+							nextPage={nextPage}
+							prevPage={prevPage}
+						/>
+
+						{txnPage?.items.map((txn, i) => (
+							<Button
+								asModal
+								variant={i % 2 === 0 ? "outline" : "ghost"}
+								key={txn.id}
+								className={cn(
+									"grid grid-cols-12 gap-1 items-center text-sm px-4 py-6 md:py-4 h-auto justify-start w-full text-left shadow-sm rounded-none",
+								)}
+								modalTitle={`Update ${txn.txnType}`}
+								modalContent={
+									<TxnForm
+										committee={txn.committee}
+										year={txn.year}
+										type={txn.txnType}
+										txn={txn}
+									/>
+								}
+							>
+								<TxnListItem txn={txn} />
+							</Button>
+						))}
+
+						{meta?.total === 0 ? (
+							<div className="text-lg font-bold w-full p-4">
+								No Records found
+							</div>
+						) : (
+							<div className="flex items-center w-full justify-between bg-background p-4 border-y">
+								<div className="flex-1 flex flex-col gap-1">
+									<div className="font-semibold flex flex-col md:flex-row md:items-center md:gap-2">
+										<span>Total Amount</span>
+										<span className="text-sm text-muted-foreground">
+											(with filters)
+										</span>
+									</div>
+								</div>
+								<Amount
+									amount={normalizeMoney(
+										meta.totalAmt,
+										false,
+										formData.txnType !== TXN_TYPE.DONATION,
+									)}
+									className="text-xl"
+								/>
+							</div>
+						)}
+					</>
+				)}
+			</CardContent>
+		</Card>
 	);
 }

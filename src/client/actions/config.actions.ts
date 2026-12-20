@@ -5,6 +5,7 @@ import type { Building } from "#/types/enums";
 import {
 	CONFIG_KEYS,
 	flatsForBuildingOptions,
+	residentOptions,
 	residentsOptions,
 } from "@/client/queries/config.queries";
 
@@ -14,6 +15,10 @@ export function useGetFlatsForBuilding(building?: Building) {
 
 export function useGetResidentsForFlat(building?: Building, flat?: number) {
 	return useQuery(residentsOptions(building, flat));
+}
+
+export function useGetResident(id: string) {
+	return useQuery(residentOptions(id));
 }
 
 export function useInsertResident() {

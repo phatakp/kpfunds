@@ -1,9 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Background } from "#/components/shared/background";
 import { NotAuthPage } from "#/components/shared/not-authorized-page";
+import { SearchInput } from "#/components/txns/filters/search-input";
+import { TxnFormProvider } from "#/components/txns/filters/txn-filter-context";
+import { TxnFilters } from "#/components/txns/filters/txn-filters";
 import { TxnButton } from "#/components/txns/txn-button";
 import { TxnList } from "#/components/txns/txn-list";
 import { COMMITTEE } from "#/lib/constants";
+import { cn } from "#/lib/utils";
 import { isMemberActive } from "#/server/functions/users.fn";
 import type { Committee } from "#/types/enums";
 
@@ -32,17 +36,15 @@ export const Route = createFileRoute("/$committee/transactions")({
 function RouteComponent() {
 	const { isActiveMember, config } = Route.useRouteContext();
 	const { committee } = Route.useParams();
+
 	if (!isActiveMember) return <NotAuthPage />;
 	return (
 		<Background className="items-start w-full">
 			<div className="flex flex-col gap-6">
-				<div className="flex flex-col items-center justify-center gap-8 md:col-span-3 px-4 md:px-0">
+				<div className="flex flex-col items-center justify-center md:flex-row md:justify-start gap-4 md:gap-8 px-4">
 					<h1 className="capitalize title text-2xl">
 						{committee} Transactions
 					</h1>
-				</div>
-
-				<div className="flex items-center justify-center gap-4 px-4">
 					<TxnButton
 						committee={committee}
 						year={config.activeYear}
@@ -50,7 +52,17 @@ function RouteComponent() {
 					/>
 				</div>
 
-				<TxnList committee={committee} year={config.activeYear} />
+				{/* <div className="flex items-center justify-center gap-4 px-4"></div> */}
+
+				<TxnFormProvider committee={committee} year={config.activeYear}>
+					<div className="flex flex-col w-full bg-background">
+						<div className={cn("w-full my-2")}>
+							<SearchInput />
+						</div>
+
+						<TxnList />
+					</div>
+				</TxnFormProvider>
 			</div>
 		</Background>
 	);

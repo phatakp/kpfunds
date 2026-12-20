@@ -7,10 +7,10 @@ import {
 	eq,
 	exists,
 	getTableColumns,
-	gt,
 	gte,
 	isNull,
 	like,
+	lt,
 	not,
 	or,
 	type SQL,
@@ -26,11 +26,12 @@ import {
 	donations,
 	flats,
 	residents,
+	toUserTxns,
 	transactions,
 	users,
 } from "#/db/schema";
 import type { TxnFilterSchema } from "#/integrations/zod/txn.schema";
-import { PAGE_SIZE, TXN_TYPE } from "#/lib/constants";
+import { COMMITTEE, DONATION_TYPE, PAGE_SIZE, TXN_TYPE } from "#/lib/constants";
 import type { DbConnection } from "#/types/common";
 import type { BookingWithItem, FullTransaction, TxnPage } from "#/types/txns";
 import { ConfigRepo } from "./config.repo";
@@ -111,6 +112,28 @@ export class TxnRepo {
 		);
 	}
 
+	buildTransferLinks(tx: DbConnection, data: z4.infer<typeof TxnFilterSchema>) {
+		// 1. CTE: Sender + Receiver Link
+		return tx.$with("transfer_links").as(
+			tx
+				.select({ linkId: transactions.id, toUserId: toUserTxns.userId })
+				.from(transactions)
+				.innerJoin(
+					toUserTxns,
+					eq(transactions.transferKey, toUserTxns.transferKey),
+				)
+				.where(
+					and(
+						eq(transactions.committee, data.committee),
+						eq(transactions.year, data.year),
+						eq(transactions.txnType, TXN_TYPE.TRANSFER),
+						lt(transactions.amountPaise, 0),
+						not(eq(transactions.userId, toUserTxns.userId)),
+					),
+				),
+		);
+	}
+
 	async committeeTotals(tx: DbConnection, data: Pick<DBTxn, "committee">) {
 		const ledger = this.buildLedgerCte(tx);
 		return await tx
@@ -188,6 +211,8 @@ export class TxnRepo {
 	) {
 		try {
 			const bookingsByDonation = this.buildBaseDonations(tx, filters);
+			const transferLinks = this.buildTransferLinks(tx, filters);
+
 			const { userId } = await auth();
 			const page = Math.max(1, filters.page);
 			const pageSize = PAGE_SIZE;
@@ -207,14 +232,20 @@ export class TxnRepo {
 					? eq(flats.building, filters.building)
 					: undefined,
 				filters.donationType && filters.txnType === TXN_TYPE.DONATION
-					? eq(donations.type, filters.donationType)
+					? eq(
+							donations.type,
+							filters.committee === COMMITTEE.CULTURAL
+								? DONATION_TYPE.ANNADAAN
+								: DONATION_TYPE.ITEMS,
+						)
 					: undefined,
 				filters.mine && userId
 					? eq(transactions.userId, userId)
-					: filters.txnType === TXN_TYPE.TRANSFER
-						? gt(transactions.amountPaise, 0)
-						: undefined,
-				filters.userId ? eq(transactions.userId, filters.userId) : undefined,
+					: filters.userId
+						? eq(transactions.userId, filters.userId)
+						: filters.txnType === TXN_TYPE.TRANSFER
+							? lt(transactions.amountPaise, 0)
+							: undefined,
 
 				// Search across resident name, external donor name, or transaction remarks/description
 				searchPattern
@@ -250,10 +281,11 @@ export class TxnRepo {
 			// Execute data query and total count query in parallel
 			const [rows, [{ total, totalAmt }]] = await Promise.all([
 				tx
-					.with(bookingsByDonation)
+					.with(bookingsByDonation, transferLinks)
 					.select({
 						...getTableColumns(transactions),
 						donation: donations,
+						toUserId: transferLinks.toUserId,
 						user: users,
 						resident: residents,
 						flat: flats,
@@ -268,6 +300,7 @@ export class TxnRepo {
 					.from(transactions)
 					.innerJoin(users, eq(transactions.userId, users.id))
 					.leftJoin(donations, eq(transactions.id, donations.txnId))
+					.leftJoin(transferLinks, eq(transactions.id, transferLinks.linkId))
 					.leftJoin(residents, eq(donations.residentId, residents.id))
 					.leftJoin(flats, eq(residents.flatId, flats.id))
 					.leftJoin(
@@ -291,8 +324,10 @@ export class TxnRepo {
 					.leftJoin(flats, eq(residents.flatId, flats.id))
 					.where(whereClause),
 			]);
+
 			const items = rows.map((row) => {
 				const { donation, flat, resident, user, bookings, ...txn } = row;
+
 				return {
 					...txn,
 					user,
@@ -380,8 +415,11 @@ export class TxnRepo {
 			.get();
 	}
 
-	async deleteTxn(tx: DbConnection, data: Pick<DBTxn, "id">) {
-		await tx.delete(transactions).where(eq(transactions.id, data.id));
+	async deleteTxn(tx: DbConnection, key: string, isTransfer: boolean) {
+		const whereClause = isTransfer
+			? eq(transactions.transferKey, key)
+			: eq(transactions.id, key);
+		await tx.delete(transactions).where(whereClause);
 		return true;
 	}
 

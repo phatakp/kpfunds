@@ -4,6 +4,7 @@ import { useGetFlatsForBuilding } from "#/client/actions/config.actions";
 import { useTypedAppFormContext } from "#/components/ui/form/hooks";
 import type { TxnFormSchema } from "#/integrations/zod/txn.schema";
 import { BUILDING } from "#/lib/constants";
+import { getEnumOptions } from "#/lib/utils";
 
 type Props = {
 	options: { defaultValues: z4.infer<typeof TxnFormSchema> };
@@ -12,10 +13,7 @@ type Props = {
 };
 export function FlatInput({ options, isDeleting }: Props) {
 	const form = useTypedAppFormContext({ ...options });
-	const buildingOptions = Object.values(BUILDING).map((b) => ({
-		label: b,
-		value: b,
-	}));
+	const buildingOptions = getEnumOptions(BUILDING);
 	const building = useSelector(
 		form.store,
 		(state) => state.values.donation?.building,
@@ -25,7 +23,14 @@ export function FlatInput({ options, isDeleting }: Props) {
 
 	return (
 		<div className="grid grid-cols-2 gap-4 w-full">
-			<form.AppField name={"donation.building"}>
+			<form.AppField
+				name={"donation.building"}
+				listeners={{
+					onChange: () => {
+						form.setFieldValue("donation.donorName", undefined);
+					},
+				}}
+			>
 				{(field) => (
 					<field.SelectInput
 						label="Donor Building"
@@ -36,7 +41,14 @@ export function FlatInput({ options, isDeleting }: Props) {
 				)}
 			</form.AppField>
 
-			<form.AppField name={"donation.flat"}>
+			<form.AppField
+				name={"donation.flat"}
+				listeners={{
+					onChange: () => {
+						form.setFieldValue("donation.donorName", undefined);
+					},
+				}}
+			>
 				{(field) => (
 					<field.SelectInput
 						label="Donor Flat"

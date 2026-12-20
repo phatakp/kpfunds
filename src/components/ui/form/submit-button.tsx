@@ -22,14 +22,15 @@ export function SubmitButton({
 			selector={(state) => ({
 				isSubmitting: state.isSubmitting,
 				canSubmit: state.canSubmit,
+				isDirty: state.isDirty,
 			})}
 		>
-			{({ isSubmitting, canSubmit }) => (
+			{({ isSubmitting, canSubmit, isDirty }) => (
 				<Button
 					type="submit"
 					variant={variant}
 					isLoading={isSubmitting}
-					disabled={!canSubmit}
+					disabled={!canSubmit || !isDirty}
 					className={cn(className)}
 				>
 					{isSubmitting ? <Skeleton className="w-full h-10 min-w-25" /> : label}

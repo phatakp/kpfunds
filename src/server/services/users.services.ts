@@ -4,7 +4,6 @@ import type { NewUserSchema } from "#/integrations/zod/user.schema";
 import type { DbConnection } from "#/types/common";
 import type { Member } from "#/types/users";
 import { UserRepo } from "@/server/repos/users.repo";
-import { configService } from "./config.services";
 
 class UserService {
 	_repo = new UserRepo();
@@ -29,15 +28,11 @@ class UserService {
 	}
 
 	async insertUser(tx: DbConnection, data: z4.infer<typeof NewUserSchema>) {
-		const { building, flat, firstName, lastName, ...input } = data;
-		const flatId = await configService.getFlat(tx, {
-			building,
-			flatNumber: flat,
-		});
+		const { firstName, lastName, ...input } = data;
+
 		return await this._repo.insertUser(tx, {
 			...input,
 			name: `${firstName} ${lastName}`,
-			flatId: flatId.id,
 			isAdmin: false,
 			createdAt: new Date(),
 			updatedAt: new Date(),

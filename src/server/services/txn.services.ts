@@ -1,5 +1,5 @@
 import type z4 from "zod/v4";
-import type { DBTxn } from "#/db/schema";
+import type { DBResident, DBTxn } from "#/db/schema";
 import type {
 	TxnFilterSchema,
 	TxnFormSchema,
@@ -8,7 +8,6 @@ import { TXN_TYPE } from "#/lib/constants";
 import { mapToDonation, maptoTxn, maptoUpdateTxn } from "#/lib/utils";
 import { TxnRepo } from "#/server/repos/txn.repo";
 import type { DbConnection } from "#/types/common";
-import type { Building } from "#/types/enums";
 import type { FullTransaction } from "#/types/txns";
 import { configService } from "./config.services";
 import { userService } from "./users.services";
@@ -36,7 +35,10 @@ export class TxnService {
 	}
 
 	async deleteTxn(tx: DbConnection, data: Pick<DBTxn, "id">) {
-		return this._repo.deleteTxn(tx, data);
+		const txn = await this._repo.findById(tx, { id: data.id });
+		const isTransfer = txn.txnType === TXN_TYPE.TRANSFER;
+		const key = isTransfer ? (txn.transferKey as string) : txn.id;
+		return this._repo.deleteTxn(tx, key, isTransfer);
 	}
 
 	async insertTxn(
@@ -45,44 +47,31 @@ export class TxnService {
 	) {
 		try {
 			return await tx.transaction(async (t) => {
-				const {
-					amount,
-					date: dt_str,
-					description,
-					donation: donationInput,
-					id,
-					toUserId,
-					...input
-				} = data;
+				const { committee, userId, toUserId } = data;
 				const isDonation = data.txnType === TXN_TYPE.DONATION;
-				const isExternal = Boolean(donationInput?.isExternal);
+				const isExternal = Boolean(data.donation?.isExternal);
 
-				const user = await userService.isMemberActive(t, {
-					committee: input.committee,
-					userId: input.userId,
-				});
+				const user = await userService.isMemberActive(t, { committee, userId });
 				if (!user?.isActive) throw new Error("Not an active member");
 
-				const flat =
-					isDonation && !isExternal
-						? await configService.getFlat(t, {
-								building: donationInput?.building as Building,
-								flatNumber: donationInput?.flat as number,
-							})
-						: null;
-				const resident =
-					isDonation && !isExternal && flat?.id
-						? await configService.getResidentById(
-								t,
-								`${donationInput?.donorName} (${flat.id})`,
-							)
-						: null;
+				const residentId = data.donation.residentId;
+				let resident: DBResident | null = null;
+				if (isDonation && !isExternal) {
+					if (!residentId) throw new Error("Donor Resident required");
+					if (data.donation.flatId)
+						resident = await configService.insertResident(t, {
+							flatId: data.donation.flatId,
+							name: residentId,
+						});
+					else resident = await configService.getResidentById(t, residentId);
+				}
+
 				let transferKey: string | null = null;
 				const now = new Date();
 
-				if (input.txnType === TXN_TYPE.TRANSFER) {
+				if (data.txnType === TXN_TYPE.TRANSFER) {
 					const toUser = await userService.isMemberActive(t, {
-						committee: input.committee,
+						committee,
 						userId: toUserId as string,
 					});
 					if (!toUser?.isActive) throw new Error("Not an active member");
@@ -105,12 +94,14 @@ export class TxnService {
 					);
 					return {
 						...txn,
+						toUserId,
 						user,
 						donation: donation ? { ...donation, resident, bookings: [] } : null,
 					} as FullTransaction;
 				}
 				return {
 					...txn,
+					toUserId,
 					user,
 					donation: null,
 				} as FullTransaction;
@@ -127,46 +118,24 @@ export class TxnService {
 	) {
 		try {
 			return await tx.transaction(async (t) => {
-				const {
-					amount,
-					date: dt_str,
-					description,
-					donation: donationInput,
-					id,
-					toUserId,
-					...input
-				} = data;
+				const { committee, userId, toUserId } = data;
 				const txn = await this._repo.findById(tx, { id: data.id });
 				const isDonation = txn.txnType === TXN_TYPE.DONATION;
 				const isExternal = Boolean(txn.donation?.isExternal);
 
-				const flatId =
-					isDonation &&
-					!isExternal &&
-					txn.donation?.resident?.flatId !==
-						`${donationInput?.building}-${donationInput?.flat}`
-						? (
-								await configService.getFlat(t, {
-									building: donationInput?.building as Building,
-									flatNumber: donationInput?.flat as number,
-								})
-							).id
-						: txn.donation?.resident?.flatId;
-				const resident =
-					isDonation &&
-					!isExternal &&
-					flatId &&
-					txn.donation?.resident?.name !== donationInput?.donorName
-						? await configService.getResidentById(
-								t,
-								`${donationInput?.donorName} (${flatId})`,
-							)
-						: txn.donation?.resident;
+				const residentId = data.donation.residentId;
+				let resident: DBResident | null = null;
+				if (isDonation && !isExternal) {
+					if (!residentId) throw new Error("Donor Resident required");
+					if (data.donation.flatId)
+						resident = await configService.insertResident(t, {
+							flatId: data.donation.flatId,
+							name: residentId,
+						});
+					else resident = await configService.getResidentById(t, residentId);
+				}
 
-				const user = await userService.isMemberActive(t, {
-					committee: input.committee,
-					userId: input.userId,
-				});
+				const user = await userService.isMemberActive(t, { committee, userId });
 				if (!user?.isActive) throw new Error("Not an active member");
 
 				if (txn.txnType === TXN_TYPE.TRANSFER) {
@@ -199,6 +168,7 @@ export class TxnService {
 
 				return {
 					...updatedTxn,
+					toUserId,
 					user,
 					donation: { ...txn.donation, resident, residentId: resident?.id },
 				} as FullTransaction;
