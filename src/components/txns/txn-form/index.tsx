@@ -1,23 +1,21 @@
-import { formOptions } from "@tanstack/react-form";
-import { format } from "date-fns";
+import { useSelector } from "@tanstack/react-form";
 import { useState } from "react";
-import type z4 from "zod/v4";
-import {
-	useCreateTxn,
-	useDeleteTxn,
-	useUpdateTxn,
-} from "#/client/actions/txn.actions";
+import { useDeleteTxn } from "#/client/actions/txn.actions";
 import { useGetMemberOptions } from "#/client/actions/users.actions";
 import { Badge } from "#/components/ui/badge";
-import { useAppForm } from "#/components/ui/form/hooks";
-import { TxnFormSchema } from "#/integrations/zod/txn.schema";
-import { TXN_TYPE } from "#/lib/constants";
-import { normalizeMoney } from "#/lib/utils";
+import { useTypedAppFormContext } from "#/components/ui/form/hooks";
+import { useModal } from "#/components/ui/modal";
+import { COMMITTEE, TXN_TYPE } from "#/lib/constants";
+import { getDefaultBooking } from "#/lib/utils";
 import { Route } from "#/routes/__root";
+import { useCart } from "#/stores/cart";
 import type { Committee, TxnType } from "#/types/enums";
 import type { FullTransaction } from "#/types/txns";
 import { Button } from "@/components/ui/button";
+import { AnnadaanForm } from "./annadaan-form";
 import { DonorNameInput } from "./donor-name-input";
+import { TempleItemForm } from "./temple-item-form";
+import { useTxnFormContext } from "./txn-form-context";
 
 type Props = {
 	committee: Committee;
@@ -27,68 +25,45 @@ type Props = {
 };
 export function TxnForm({ committee, year, type, txn }: Props) {
 	const { auth } = Route.useRouteContext();
+	const { modalId, closeModal } = useModal();
 	const isEditing = Boolean(txn?.id);
 	const isDonation = type === TXN_TYPE.DONATION;
 	const isExpense = type === TXN_TYPE.EXPENSE;
 	const isTransfer = type === TXN_TYPE.TRANSFER;
 	const [isDeleting, setIsDeleting] = useState(false);
 
-	const txnFormOptions = formOptions({
-		defaultValues: {
-			id: txn?.id ?? "",
-			committee,
-			year,
-			amount: txn?.amountPaise
-				? normalizeMoney(txn.amountPaise, false, type === TXN_TYPE.EXPENSE)
-				: 0,
-			date: format(txn?.date ?? new Date(), "yyyy-MM-dd"),
-			description: txn?.description ?? "",
-			remarks: txn?.remarks ?? "",
-			txnType: type,
-			isCashTxn: Boolean(txn?.isCashTxn),
-			isSelfFunded: Boolean(txn?.isSelfFunded),
-			userId: txn?.userId ?? (auth.userId as string),
-			toUserId: txn?.toUserId ?? "",
-			donation: {
-				flatId: "",
-				residentId: txn?.donation?.resident?.id ?? "",
-				isExternal: Boolean(txn?.donation?.isExternal),
-			},
-		} as z4.infer<typeof TxnFormSchema>,
-	});
-
-	const { mutate: newTxn } = useCreateTxn();
-	const { mutate: updateTxn } = useUpdateTxn();
+	const txnFormOptions = useTxnFormContext();
+	const form = useTypedAppFormContext({ ...txnFormOptions });
+	const isItemized = useSelector(
+		form.store,
+		(state) => state.values.donation.isItemized,
+	);
 	const { mutate: deleteTxn } = useDeleteTxn();
-	const form = useAppForm({
-		...txnFormOptions,
-		validators: { onSubmit: TxnFormSchema },
-		onSubmit: ({ value }) => {
-			if (isEditing) updateTxn({ data: value });
-			else newTxn({ data: value });
-		},
-	});
+	const clrCart = useCart((state) => state.clearCart);
 
 	const { data: memberOptions = [], isLoading: loading1 } =
 		useGetMemberOptions(committee);
+
+	const clearCart = () => {
+		form.setFieldValue("donation.bookings", [
+			getDefaultBooking(committee, year),
+		]);
+		form.setFieldValue("amount", 0);
+		clrCart();
+		closeModal(modalId);
+	};
 
 	// const resident = useSelector(form.store, (state) => state.errorMap);
 	// console.log(JSON.stringify(error, null, 4));
 
 	return (
-		<form
-			className="flex flex-col gap-8"
-			onSubmit={(e) => {
-				e.preventDefault();
-				form.handleSubmit();
-			}}
-		>
+		<div className="flex flex-col gap-8">
 			<Badge
-				variant={"success"}
+				variant={isDeleting ? "destructive" : "success"}
 				className="capitalize text-base md:text-lg mx-auto py-2 w-full rounded-sm"
 			>
 				You are {isDeleting ? "Deleting" : isEditing ? "Editing" : "Adding"}{" "}
-				{committee} {type}
+				{txn?.donation?.type ?? committee} {type}
 			</Badge>
 
 			<form.AppForm>
@@ -101,11 +76,16 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 							)}
 						</form.AppField>
 
-						<form.AppField name={"amount"}>
-							{(field) => (
-								<field.AmountInput label="Amount" disabled={isDeleting} />
-							)}
-						</form.AppField>
+						{!isItemized && (
+							<form.AppField name={"amount"}>
+								{(field) => (
+									<field.AmountInput
+										label="Amount"
+										disabled={isDeleting || isItemized}
+									/>
+								)}
+							</form.AppField>
+						)}
 					</div>
 
 					{isExpense && (
@@ -122,14 +102,27 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 					)}
 
 					{isDonation && (
-						<form.AppField name={"donation.isExternal"}>
-							{(field) => (
-								<field.BooleanInput
-									label="External donation? Not from resident"
-									disabled={isEditing || isDeleting}
-								/>
-							)}
-						</form.AppField>
+						<div className="flex flex-col gap-3 sm:flex-row sm:gap-6">
+							<form.AppField name={"donation.isExternal"}>
+								{(field) => (
+									<field.BooleanInput
+										label="External donation?"
+										description="Not from resident"
+										descClass="text-xs"
+										disabled={isEditing || isDeleting}
+									/>
+								)}
+							</form.AppField>
+
+							<form.AppField name={"isCashTxn"}>
+								{(field) => (
+									<field.BooleanInput
+										label="Is Cash Txn?"
+										disabled={isDeleting}
+									/>
+								)}
+							</form.AppField>
+						</div>
 					)}
 
 					<form.Subscribe
@@ -152,13 +145,7 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 
 							if (!isDonation) return null;
 
-							return (
-								<DonorNameInput
-									options={txnFormOptions}
-									isDeleting={isDeleting}
-									isEditing={isEditing}
-								/>
-							);
+							return <DonorNameInput isDeleting={isDeleting} />;
 						}}
 					</form.Subscribe>
 
@@ -196,24 +183,38 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 							);
 						}}
 					</form.Subscribe>
-
-					{isDonation && (
-						<form.AppField name={"isCashTxn"}>
-							{(field) => (
-								<field.BooleanInput
-									label="Is Cash Txn?"
-									disabled={isDeleting}
-								/>
-							)}
-						</form.AppField>
-					)}
 				</div>
 
-				<form.AppField name={"remarks"}>
-					{(field) => (
-						<field.TextInput label="Additional Remarks" disabled={isDeleting} />
-					)}
-				</form.AppField>
+				{!isItemized && (
+					<form.AppField name={"remarks"}>
+						{(field) => (
+							<field.TextInput
+								label="Additional Remarks"
+								disabled={isDeleting}
+							/>
+						)}
+					</form.AppField>
+				)}
+
+				<form.Subscribe
+					selector={(state) => ({
+						isItemized: !!state.values.donation?.isItemized,
+						committee: state.values.committee,
+					})}
+				>
+					{({ isItemized, committee }) => {
+						if (!isItemized) return null;
+
+						if (committee === COMMITTEE.CULTURAL)
+							return (
+								<AnnadaanForm isEditing={isEditing} isDeleting={isDeleting} />
+							);
+
+						return (
+							<TempleItemForm isEditing={isEditing} isDeleting={isDeleting} />
+						);
+					}}
+				</form.Subscribe>
 
 				<div className="flex items-center justify-end gap-4">
 					<form.Subscribe
@@ -222,7 +223,12 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 						})}
 					>
 						{({ isDirty }) => {
-							if (!isDirty && auth.role === "ADMIN" && isEditing && !isDeleting)
+							if (
+								(!isDirty || isItemized) &&
+								auth.role === "ADMIN" &&
+								isEditing &&
+								!isDeleting
+							)
 								return (
 									<Button
 										type="button"
@@ -246,9 +252,15 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 						</Button>
 					)}
 
+					{!isEditing && !isDeleting && isItemized && (
+						<Button variant={"outline"} onClick={clearCart} type="button">
+							Clear Cart
+						</Button>
+					)}
+
 					{!isDeleting && <form.SubmitButton label="Submit" />}
 				</div>
 			</form.AppForm>
-		</form>
+		</div>
 	);
 }

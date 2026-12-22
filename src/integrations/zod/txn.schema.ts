@@ -1,10 +1,12 @@
 import { createSelectSchema } from "drizzle-zod";
 import z4 from "zod/v4";
-import { transactions } from "#/db/schema";
+import { donationItemBookings, donationItems, transactions } from "#/db/schema";
 import { BUILDING, COMMITTEE, TXN_TYPE } from "#/lib/constants";
 import { emptyToUndefined, optionalEnum } from "#/lib/utils";
 
 export const TxnSchema = createSelectSchema(transactions);
+export const BookingSchema = createSelectSchema(donationItemBookings);
+export const DonationItemSchema = createSelectSchema(donationItems);
 
 export const TxnFilterSchema = z4.object({
 	committee: z4.enum(Object.values(COMMITTEE)),
@@ -20,6 +22,30 @@ export const TxnFilterSchema = z4.object({
 	query: z4.preprocess(emptyToUndefined, z4.string().optional()),
 	donationItemId: z4.preprocess(emptyToUndefined, z4.string().optional()),
 	userId: z4.preprocess(emptyToUndefined, z4.string().optional()),
+});
+
+export const ItemFilterSchema = z4.object({
+	committee: z4.enum(Object.values(COMMITTEE)),
+	year: z4.coerce.number<number>(),
+	page: z4.coerce.number<number>(),
+	query: z4.preprocess(emptyToUndefined, z4.string().optional()),
+});
+
+export const BookingFormSchema = BookingSchema.pick({ id: true }).extend({
+	quantity: z4.coerce.number<number>(),
+	amount: z4.coerce.number<number>(),
+	item: DonationItemSchema.pick({
+		id: true,
+		name: true,
+		committee: true,
+		year: true,
+	}).extend({
+		quantity: z4.coerce.number<number>(),
+		price: z4.coerce.number<number>(),
+		amount: z4.coerce.number<number>(),
+		bookedQty: z4.coerce.number<number>(),
+		bookedAmt: z4.coerce.number<number>(),
+	}),
 });
 
 export const TxnFormSchema = TxnSchema.pick({
@@ -41,6 +67,8 @@ export const TxnFormSchema = TxnSchema.pick({
 			residentId: z4.preprocess(emptyToUndefined, z4.string().optional()),
 			flatId: z4.preprocess(emptyToUndefined, z4.string().optional()),
 			isExternal: z4.coerce.boolean<boolean>(),
+			isItemized: z4.coerce.boolean<boolean>(),
+			bookings: z4.array(BookingFormSchema),
 		}),
 	})
 	.check((ctx) => {

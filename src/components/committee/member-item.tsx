@@ -1,20 +1,14 @@
 import { ChevronRightIcon } from "lucide-react";
-import { cn } from "#/lib/utils";
 import type { Committee } from "#/types/enums";
 import type { UserBalance } from "#/types/txns";
+import { Amount } from "@/components/shared/amount";
 import { Badge } from "@/components/ui/badge";
-import {
-	Item,
-	ItemActions,
-	ItemContent,
-	ItemMedia,
-	ItemTitle,
-} from "@/components/ui/item";
-import { Amount } from "../shared/amount";
-import { Modal } from "../ui/modal";
+import { Button } from "@/components/ui/button";
+import { Item, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { MemberDetails } from "./member-details";
 
 type Props = {
+	idx: number;
 	user: {
 		userId: string;
 		name?: string;
@@ -27,39 +21,33 @@ type Props = {
 	year: number;
 };
 
-export function MemberItem({ user, isMember, committee, year }: Props) {
+export function MemberItem({ idx, user, isMember, committee, year }: Props) {
 	if (isMember)
 		return (
-			<Modal
-				headerClass={cn(
-					"bg-linear-to-br from-primary via-primary/60 to-primary/30 p-4 text-primary-foreground rounded-t-lg text-xl",
-				)}
-				closeBtnClass="text-primary-foreground hover:text-accent"
-				btnClass={"w-full"}
-				title={`${committee} Balance Summary`}
-				content={<MemberDetails user={user} year={year} />}
+			<Button
+				variant={idx % 2 === 0 ? "outline" : "secondary"}
+				asModal
+				className={"w-full justify-between py-6 rounded-none"}
+				modalTitle={`${committee} Balance Summary`}
+				modalContent={<MemberDetails user={user} year={year} />}
+				modalContentClass="px-0 w-full max-w-full"
 			>
-				<Item variant={"muted"} size="sm" className="w-full">
-					<ItemMedia>
-						<Badge>{user.flat}</Badge>
-					</ItemMedia>
-					<ItemContent>
-						<ItemTitle>{user.name}</ItemTitle>
-					</ItemContent>
-					<ItemActions>
-						<Amount
-							amount={user.total}
-							className="text-base"
-							decimalClass="text-xs"
-							shorten
-						/>
-						<ChevronRightIcon className="text-muted-foreground size-3.5" />
-					</ItemActions>
-				</Item>
-			</Modal>
+				<div className="flex items-center gap-4">
+					<Badge>{user.flat}</Badge>
+					<span>{user.name}</span>
+				</div>
+				<div className="flex items-center gap-2">
+					<Amount amount={user.total} className="text-base" />
+					<ChevronRightIcon className="text-muted-foreground size-3.5" />
+				</div>
+			</Button>
 		);
 	return (
-		<Item variant={"outline"} size="sm" className="w-full">
+		<Item
+			variant={idx % 2 === 0 ? "outline" : "muted"}
+			size="sm"
+			className="w-full"
+		>
 			<ItemMedia>
 				<Badge>{user.flat}</Badge>
 			</ItemMedia>

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import {
+	ItemFilterSchema,
 	TxnFilterSchema,
 	TxnFormSchema,
 	TxnSchema,
@@ -61,14 +62,28 @@ export const getTransactions = createServerFn({ method: "GET" })
 		}
 	});
 
+export const getAvailableItems = createServerFn({ method: "GET" })
+	.middleware([baseMiddleware, withMetaLogger("/items")])
+	.validator(ItemFilterSchema)
+	.handler(async ({ context, data }) => {
+		try {
+			return await txnService.getAvailableItems(context.db, data);
+		} catch (error) {
+			console.error(error);
+			throw new Error("Items cannot be retrieved");
+		}
+	});
+
 export const createTxn = createServerFn({ method: "POST" })
-	.middleware([assertAuthMiddleware, withMetaLogger("/transactions")])
+	.middleware([baseMiddleware, withMetaLogger("/transactions")])
 	.validator(TxnFormSchema)
 	.handler(async ({ context, data }) => {
 		try {
+			if (!data.donation.isItemized && !context.userId)
+				throw new Error("Not Authorized");
 			return await txnService.insertTxn(context.db, {
 				...data,
-				loggedBy: context.userId,
+				loggedBy: context.userId ?? data.userId,
 			});
 		} catch (error) {
 			console.error(error);

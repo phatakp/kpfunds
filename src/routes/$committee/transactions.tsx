@@ -1,9 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
+import {
+	committeeTotalOptions,
+	txnOptions,
+} from "#/client/queries/txn.queries";
+import { TotalBalance } from "#/components/committee/total-balance";
 import { Background } from "#/components/shared/background";
 import { NotAuthPage } from "#/components/shared/not-authorized-page";
 import { SearchInput } from "#/components/txns/filters/search-input";
-import { TxnFormProvider } from "#/components/txns/filters/txn-filter-context";
-import { TxnFilters } from "#/components/txns/filters/txn-filters";
+import { TxnFilterFormProvider } from "#/components/txns/filters/txn-filter-context";
 import { TxnButton } from "#/components/txns/txn-button";
 import { TxnList } from "#/components/txns/txn-list";
 import { COMMITTEE } from "#/lib/constants";
@@ -28,13 +32,26 @@ export const Route = createFileRoute("/$committee/transactions")({
 
 		return {
 			isActiveMember: !!member?.isActive,
+			isMember: !!member,
 		};
+	},
+	loader: async ({ context, params }) => {
+		context.queryClient.query(committeeTotalOptions(params.committee));
+		context.queryClient.query(
+			txnOptions({
+				committee: params.committee,
+				year: context.config.activeYear,
+				page: 1,
+				mine: false,
+				donationType: false,
+			}),
+		);
 	},
 	component: RouteComponent,
 });
 
 function RouteComponent() {
-	const { isActiveMember, config } = Route.useRouteContext();
+	const { isActiveMember, isMember, config } = Route.useRouteContext();
 	const { committee } = Route.useParams();
 
 	if (!isActiveMember) return <NotAuthPage />;
@@ -52,9 +69,17 @@ function RouteComponent() {
 					/>
 				</div>
 
-				{/* <div className="flex items-center justify-center gap-4 px-4"></div> */}
+				<div className="px-4">
+					<TotalBalance
+						committee={committee}
+						year={config.activeYear}
+						isMember={isMember}
+						isActiveMember={isActiveMember}
+						hideDetails
+					/>
+				</div>
 
-				<TxnFormProvider committee={committee} year={config.activeYear}>
+				<TxnFilterFormProvider committee={committee} year={config.activeYear}>
 					<div className="flex flex-col w-full bg-background">
 						<div className={cn("w-full my-2")}>
 							<SearchInput />
@@ -62,7 +87,7 @@ function RouteComponent() {
 
 						<TxnList />
 					</div>
-				</TxnFormProvider>
+				</TxnFilterFormProvider>
 			</div>
 		</Background>
 	);

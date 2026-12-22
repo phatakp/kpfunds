@@ -5,12 +5,12 @@ import {
 	BanknoteArrowUp,
 	ChevronRight,
 } from "lucide-react";
-import { TXN_TYPE } from "#/lib/constants";
+import { DONATION_TYPE, TXN_TYPE } from "#/lib/constants";
 import { cn, normalizeMoney } from "#/lib/utils";
 import type { FullTransaction } from "#/types/txns";
 import { Amount } from "@/components/shared/amount";
 import { Badge } from "@/components/ui/badge";
-import { TxnListColumn } from "./txn-list-column";
+import { ListColumn } from "./list-column";
 
 type Props = {
 	txn: FullTransaction;
@@ -19,11 +19,11 @@ export function TxnListItem({ txn }: Props) {
 	return (
 		<>
 			{/* On Small Screens */}
-			<TxnListColumn size="sm" className="col-span-2">
+			<ListColumn size="sm" className="col-span-2">
 				<TxnIcon txn={txn} />
-			</TxnListColumn>
+			</ListColumn>
 
-			<TxnListColumn size="sm" className="col-span-9 grid truncate gap-1">
+			<ListColumn size="sm" className="col-span-9 grid truncate gap-1">
 				<div className="flex items-center gap-2">
 					<TxnDate txn={txn} />
 					<TxnCashBadge txn={txn} />
@@ -34,18 +34,18 @@ export function TxnListItem({ txn }: Props) {
 				<TxnUser txn={txn} />
 				<TxnRemarks txn={txn} />
 				<TxnAmount txn={txn} className="justify-start" />
-			</TxnListColumn>
+			</ListColumn>
 
-			<TxnListColumn size="sm">
+			<ListColumn size="sm">
 				<ChevronRight className="size-4 text-muted-foreground" />
-			</TxnListColumn>
+			</ListColumn>
 
 			{/* For Large Screens */}
-			<TxnListColumn size="md">
+			<ListColumn size="md">
 				<TxnIcon txn={txn} />
-			</TxnListColumn>
+			</ListColumn>
 
-			<TxnListColumn size="md" className="col-span-8 flex-col truncate gap-1">
+			<ListColumn size="md" className="col-span-8 flex-col truncate gap-1">
 				<div className="text-foreground flex items-center gap-3 capitalize truncate">
 					<TxnDate txn={txn} />
 					<TxnCashBadge txn={txn} showAll />
@@ -56,14 +56,14 @@ export function TxnListItem({ txn }: Props) {
 				<TxnDetails txn={txn} />
 				<TxnUser txn={txn} />
 				<TxnRemarks txn={txn} />
-			</TxnListColumn>
+			</ListColumn>
 
-			<TxnListColumn
+			<ListColumn
 				size="md"
 				className="col-span-3 items-center justify-end gap-2"
 			>
 				<TxnAmount txn={txn} />
-			</TxnListColumn>
+			</ListColumn>
 		</>
 	);
 }
@@ -143,7 +143,9 @@ function TxnDonationTypeBadge({ txn }: { txn: FullTransaction }) {
 
 	return (
 		<Badge className="rounded-sm" variant={"success"}>
-			{txn.donation.type}
+			{txn.donation.type === DONATION_TYPE.ANNADAAN
+				? "Annadaan"
+				: "Temple Item"}
 		</Badge>
 	);
 }

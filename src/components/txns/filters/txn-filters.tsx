@@ -1,17 +1,18 @@
 import { useSelector } from "@tanstack/react-form";
+import { FilterIcon } from "lucide-react";
 import { useGetMemberOptions } from "#/client/actions/users.actions";
 import { useTypedAppFormContext } from "#/components/ui/form/hooks";
 import { BUILDING, COMMITTEE, TXN_TYPE } from "#/lib/constants";
 import { cn, getEnumOptions } from "#/lib/utils";
 import { Route } from "#/routes/__root";
-import { useTxnFormContext } from "./txn-filter-context";
+import { useTxnFilterFormContext } from "./txn-filter-context";
 
 type Props = {
 	className?: string;
 };
 export function TxnFilters({ className }: Props) {
 	const { config } = Route.useRouteContext();
-	const options = useTxnFormContext();
+	const options = useTxnFilterFormContext();
 	const form = useTypedAppFormContext({ ...options });
 	const txnType = useSelector(form.store, (state) => state.values.txnType);
 	const committee = useSelector(form.store, (state) => state.values.committee);
@@ -30,6 +31,10 @@ export function TxnFilters({ className }: Props) {
 				className,
 			)}
 		>
+			<div className="flex items-center gap-2">
+				<FilterIcon className="size-4" />
+				<span>Filters</span>
+			</div>
 			<div
 				className={cn(
 					"flex gap-0.5 md:gap-2 w-full flex-wrap md:flex-flex-nowrap md:w-fit",

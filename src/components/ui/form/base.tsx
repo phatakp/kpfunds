@@ -54,22 +54,24 @@ export const FormInputBase = ({
 			{orientation === "horizontal" && (
 				<>
 					{children}
-					<FieldTitle
-						className={cn(
-							"transition-all duration-500 ease-in-out text-muted-foreground ",
-							" px-1 z-2 text-sm",
-							props.disabled && "opacity-50",
-							labelClass,
-							hideLabel && "hidden",
+					<FieldContent className="gap-1">
+						<FieldTitle
+							className={cn(
+								"transition-all duration-500 ease-in-out",
+								" px-1 z-2 text-sm",
+								props.disabled && "opacity-50",
+								labelClass,
+								hideLabel && "hidden",
+							)}
+						>
+							{label}
+						</FieldTitle>
+						{description && (
+							<FieldDescription className={cn("text-xs pl-1", descClass)}>
+								{description}
+							</FieldDescription>
 						)}
-					>
-						{label}
-					</FieldTitle>
-					{description && (
-						<FieldDescription className={cn("text-xs", descClass)}>
-							{description}
-						</FieldDescription>
-					)}
+					</FieldContent>
 				</>
 			)}
 			{orientation !== "horizontal" && (

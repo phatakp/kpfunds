@@ -2,6 +2,7 @@ import { auth } from "@clerk/tanstack-react-start/server";
 import {
 	and,
 	asc,
+	count,
 	DrizzleQueryError,
 	desc,
 	eq,
@@ -20,7 +21,9 @@ import {
 import { alias } from "drizzle-orm/sqlite-core";
 import type z4 from "zod/v4";
 import {
+	type DBBooking,
 	type DBDonation,
+	type DBDonationItem,
 	type DBTxn,
 	donationItemBookings,
 	donationItems,
@@ -30,10 +33,18 @@ import {
 	transactions,
 	users,
 } from "#/db/schema";
-import type { TxnFilterSchema } from "#/integrations/zod/txn.schema";
+import type {
+	ItemFilterSchema,
+	TxnFilterSchema,
+} from "#/integrations/zod/txn.schema";
 import { COMMITTEE, DONATION_TYPE, PAGE_SIZE, TXN_TYPE } from "#/lib/constants";
 import type { DbConnection } from "#/types/common";
-import type { BookingWithItem, FullTransaction, TxnPage } from "#/types/txns";
+import type {
+	BookingWithItem,
+	FullTransaction,
+	ItemPage,
+	TxnPage,
+} from "#/types/txns";
 import { ConfigRepo } from "./config.repo";
 
 export class TxnRepo {
@@ -90,7 +101,11 @@ export class TxnRepo {
               'item', json_object(
                 'id', ${donationItems.id},
                 'name', ${donationItems.name},
-                'pricePaise', ${donationItems.pricePaise}
+                'quantity', ${donationItems.quantity},
+                'pricePaise', ${donationItems.pricePaise},
+                'amountPaise', ${donationItems.amountPaise},
+                'bookedQty', ${donationItems.bookedQty},
+                'bookedAmtPaise', ${donationItems.bookedAmtPaise}
               )
             )
           ),
@@ -378,8 +393,74 @@ export class TxnRepo {
 		return txn as FullTransaction;
 	}
 
+	async getAvailableItems(
+		tx: DbConnection,
+		filters: z4.infer<typeof ItemFilterSchema>,
+	) {
+		try {
+			const page = Math.max(1, filters.page);
+			const pageSize = PAGE_SIZE;
+			const offset = (page - 1) * pageSize;
+			const searchPattern = filters.query?.trim()
+				? `%${filters.query.trim()}%`
+				: undefined;
+
+			// Shared WHERE conditions for both data and count queries
+			const whereClause = and(
+				eq(donationItems.isAvailable, true),
+				filters.committee
+					? eq(donationItems.committee, filters.committee)
+					: undefined,
+				filters.year && filters.committee === COMMITTEE.CULTURAL
+					? eq(donationItems.year, filters.year)
+					: undefined,
+
+				// Search across resident name, external donor name, or transaction remarks/description
+				searchPattern ? or(like(donationItems.name, searchPattern)) : undefined,
+			);
+
+			// Execute data query and total count query in parallel
+			const [rows, [{ total, totalAmt }]] = await Promise.all([
+				tx
+					.select({
+						items: donationItems,
+					})
+					.from(donationItems)
+					.where(whereClause)
+					.orderBy(asc(donationItems.name))
+					.limit(pageSize)
+					.offset(offset),
+
+				tx
+					.select({
+						total: count(donationItems.id).mapWith(Number),
+						totalAmt:
+							sql<number>`sum(${donationItems.amountPaise}-${donationItems.bookedAmtPaise})`.mapWith(
+								Number,
+							),
+					})
+					.from(donationItems)
+					.where(whereClause),
+			]);
+
+			return {
+				items: rows.map((r) => r.items) as DBDonationItem[],
+				total,
+				totalAmt,
+				page,
+				pageSize,
+				totalPages: Math.ceil(total / pageSize),
+			} as ItemPage;
+		} catch (err) {
+			if (err instanceof DrizzleQueryError) {
+				console.error({ error: err.cause, message: err.message });
+			}
+			console.error(err);
+			throw new Error("Error in donation items");
+		}
+	}
+
 	async findByTransferKey(tx: DbConnection, transferKey: string) {
-		// Execute data query and total count query in parallel
 		if (!transferKey) return [];
 
 		return await tx
@@ -388,12 +469,78 @@ export class TxnRepo {
 			.where(eq(transactions.transferKey, transferKey));
 	}
 
+	async getBookingsById(tx: DbConnection, id: string) {
+		return await tx
+			.select()
+			.from(donationItemBookings)
+			.where(eq(donationItemBookings.donationId, id));
+	}
+
 	async insertTxn(tx: DbConnection, data: Omit<DBTxn, "id">) {
 		return await tx
 			.insert(transactions)
 			.values({ ...data })
 			.returning()
 			.get();
+	}
+
+	async insertBooking(tx: DbConnection, data: DBBooking[]) {
+		return await tx.insert(donationItemBookings).values(data);
+	}
+
+	async updateItemForBooking(
+		tx: DbConnection,
+		data: Pick<DBDonationItem, "id" | "committee" | "amountPaise" | "quantity">,
+	) {
+		const whereClause = and(
+			eq(donationItems.id, data.id),
+			data.committee === COMMITTEE.CULTURAL
+				? gte(
+						sql`${donationItems.quantity}-${donationItems.bookedQty}`,
+						data.quantity,
+					)
+				: gte(
+						sql`${donationItems.amountPaise}-${donationItems.bookedAmtPaise}`,
+						data.amountPaise,
+					),
+		);
+		const qty =
+			data.committee === COMMITTEE.CULTURAL
+				? sql<number>`${donationItems.bookedQty}+${data.quantity}`
+				: sql<number>`${donationItems.bookedQty}`;
+		const amt =
+			data.committee === COMMITTEE.CULTURAL
+				? sql<number>`(${donationItems.bookedQty}+${data.quantity})*${donationItems.pricePaise}`
+				: sql<number>`${donationItems.bookedAmtPaise}+${data.amountPaise}`;
+		const isAvailable =
+			data.committee === COMMITTEE.CULTURAL
+				? sql<boolean>`(${donationItems.quantity}>${qty}`
+				: sql<boolean>`${donationItems.amountPaise}>${amt}`;
+		return await tx
+			.update(donationItems)
+			.set({ bookedQty: qty, bookedAmtPaise: amt, isAvailable })
+			.where(whereClause)
+			.returning()
+			.get();
+	}
+
+	async reverseItemBooking(
+		tx: DbConnection,
+		data: Pick<DBDonationItem, "id" | "committee" | "amountPaise" | "quantity">,
+	) {
+		const qty =
+			data.committee === COMMITTEE.CULTURAL
+				? sql<number>`${donationItems.bookedQty}-${data.quantity}`
+				: sql<number>`${donationItems.bookedQty}`;
+		const amt =
+			data.committee === COMMITTEE.CULTURAL
+				? sql<number>`(${donationItems.bookedQty}-${data.quantity})*${donationItems.pricePaise}`
+				: sql<number>`${donationItems.bookedAmtPaise}-${data.amountPaise}`;
+
+		return await tx
+			.update(donationItems)
+			.set({ bookedQty: qty, bookedAmtPaise: amt, isAvailable: true })
+			.where(eq(donationItems.id, data.id));
 	}
 
 	async updateTxn(

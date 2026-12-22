@@ -1,19 +1,17 @@
 import { useSelector } from "@tanstack/react-form";
-import type z4 from "zod/v4";
 import {
 	useGetFlatsForBuilding,
 	useGetResident,
 	useGetResidentsForFlat,
 } from "#/client/actions/config.actions";
 import { useTypedAppFormContext } from "#/components/ui/form/hooks";
-import type { TxnFormSchema } from "#/integrations/zod/txn.schema";
+import { useTxnFormContext } from "./txn-form-context";
 
 type Props = {
-	options: { defaultValues: z4.infer<typeof TxnFormSchema> };
-	isEditing: boolean;
 	isDeleting: boolean;
 };
-export function DonorNameInput({ options, isEditing, isDeleting }: Props) {
+export function DonorNameInput({ isDeleting }: Props) {
+	const options = useTxnFormContext();
 	const form = useTypedAppFormContext({ ...options });
 
 	const residentId = useSelector(

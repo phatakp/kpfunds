@@ -8,10 +8,10 @@ import {
 	InputGroupInput,
 } from "#/components/ui/input-group";
 import { cn } from "#/lib/utils";
-import { useTxnFormContext } from "./txn-filter-context";
+import { useTxnFilterFormContext } from "./txn-filter-context";
 
 export function SearchInput() {
-	const options = useTxnFormContext();
+	const options = useTxnFilterFormContext();
 	const form = useTypedAppFormContext({ ...options });
 	const [q, setQ] = useState<string | undefined>(undefined);
 

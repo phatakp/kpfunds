@@ -1,7 +1,11 @@
 import { queryOptions } from "@tanstack/react-query";
 import type z4 from "zod/v4";
-import type { TxnFilterSchema } from "#/integrations/zod/txn.schema";
+import type {
+	ItemFilterSchema,
+	TxnFilterSchema,
+} from "#/integrations/zod/txn.schema";
 import {
+	getAvailableItems,
 	getBuildingTotal,
 	getCommitteeTotal,
 	getMemberTotal,
@@ -31,6 +35,15 @@ export const TXN_KEYS = {
 			filters.query,
 			filters.userId,
 		] as const,
+	items: (filters: z4.infer<typeof ItemFilterSchema>) =>
+		[
+			"txns",
+			"items",
+			filters.committee,
+			filters.year,
+			filters.page,
+			filters.query,
+		] as const,
 };
 
 export const committeeTotalOptions = (committee: Committee) =>
@@ -55,4 +68,10 @@ export const txnOptions = (filters: z4.infer<typeof TxnFilterSchema>) =>
 	queryOptions({
 		queryKey: TXN_KEYS.filtered(filters),
 		queryFn: async () => await getTransactions({ data: filters }),
+	});
+
+export const itemOptions = (filters: z4.infer<typeof ItemFilterSchema>) =>
+	queryOptions({
+		queryKey: TXN_KEYS.items(filters),
+		queryFn: async () => await getAvailableItems({ data: filters }),
 	});

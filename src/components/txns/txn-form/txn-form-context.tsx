@@ -1,0 +1,108 @@
+import { formOptions } from "@tanstack/react-form";
+import { format } from "date-fns";
+import { createContext, type ReactNode, useContext } from "react";
+import { useCreateTxn, useUpdateTxn } from "#/client/actions/txn.actions";
+import { useAppForm } from "#/components/ui/form/hooks";
+import { TxnFormSchema } from "#/integrations/zod/txn.schema";
+import { TXN_TYPE } from "#/lib/constants";
+import { getDefaultBooking, normalizeMoney } from "#/lib/utils";
+import { useCart } from "#/stores/cart";
+import type { Committee, TxnType } from "#/types/enums";
+import type { FullTransaction, TxnFormValues } from "#/types/txns";
+
+const TxnFormContext = createContext({} as { defaultValues: TxnFormValues });
+
+export const TxnFormProvider = ({
+	children,
+	committee,
+	year,
+	type,
+	txn,
+	userId,
+}: {
+	children: ReactNode;
+	committee: Committee;
+	year: number;
+	type: TxnType;
+	userId: string;
+	txn?: FullTransaction;
+}) => {
+	const items = useCart((state) => state.items);
+	const clearCart = useCart((state) => state.clearCart);
+
+	const txnFormOptions = formOptions({
+		defaultValues: {
+			id: txn?.id ?? "",
+			committee,
+			year,
+			amount: txn?.amountPaise
+				? normalizeMoney(txn.amountPaise, false, type === TXN_TYPE.EXPENSE)
+				: 0,
+			date: format(txn?.date ?? new Date(), "yyyy-MM-dd"),
+			description: txn?.description ?? "",
+			remarks: txn?.remarks ?? "",
+			txnType: type,
+			isCashTxn: Boolean(txn?.isCashTxn),
+			isSelfFunded: Boolean(txn?.isSelfFunded),
+			userId: txn?.userId ?? userId,
+			toUserId: txn?.toUserId ?? "",
+			donation: {
+				flatId: "",
+				residentId: txn?.donation?.resident?.id ?? "",
+				isExternal: Boolean(txn?.donation?.isExternal),
+				isItemized: Boolean(txn?.donation?.type) || Boolean(items),
+				bookings: txn?.donation?.bookings
+					? txn.donation.bookings.map((b) => ({
+							id: b.id,
+							quantity: normalizeMoney(b.quantity),
+							amount: normalizeMoney(b.amountPaise),
+							item: {
+								id: b.item.id,
+								name: b.item.name,
+								committee,
+								year,
+								amount: normalizeMoney(b.item.amountPaise),
+								quantity: normalizeMoney(b.item.quantity),
+								price: normalizeMoney(b.item.pricePaise),
+								bookedQty: normalizeMoney(b.item.bookedQty),
+								bookedAmt: normalizeMoney(b.item.bookedAmtPaise),
+							},
+						}))
+					: items.length > 0
+						? items
+						: [getDefaultBooking(committee, year)],
+			},
+		} as TxnFormValues,
+	});
+
+	const { mutate: newTxn } = useCreateTxn();
+	const { mutate: updateTxn } = useUpdateTxn();
+
+	const form = useAppForm({
+		...txnFormOptions,
+		validators: { onChange: TxnFormSchema },
+		onSubmit: ({ value }) => {
+			if (txn?.id) updateTxn({ data: value });
+			else {
+				newTxn({ data: value });
+				if (value.donation.isItemized) clearCart();
+			}
+		},
+	});
+
+	return (
+		<TxnFormContext.Provider value={txnFormOptions}>
+			<form
+				className="px-4"
+				onSubmit={(e) => {
+					e.preventDefault();
+					form.handleSubmit();
+				}}
+			>
+				<form.AppForm>{children}</form.AppForm>
+			</form>
+		</TxnFormContext.Provider>
+	);
+};
+
+export const useTxnFormContext = () => useContext(TxnFormContext);

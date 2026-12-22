@@ -1,13 +1,13 @@
 import { useTypedAppFormContext } from "#/components/ui/form/hooks";
 import { cn } from "#/lib/utils";
 import { Route } from "#/routes/__root";
-import { useTxnFormContext } from "./txn-filter-context";
+import { useTxnFilterFormContext } from "./txn-filter-context";
 
 type Props = {
 	className?: string;
 };
 export function YearFilter({ className }: Props) {
-	const options = useTxnFormContext();
+	const options = useTxnFilterFormContext();
 	const form = useTypedAppFormContext({ ...options });
 	const { config } = Route.useRouteContext();
 	const years = Array.from({ length: 5 }, (_, i) => config.activeYear - i)

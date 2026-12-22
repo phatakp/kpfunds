@@ -5,6 +5,7 @@ import { DateInput } from "./date-input";
 import { FormErrorMap } from "./error-map";
 import { FilterInput } from "./filter-input";
 import { FlatNumberInput } from "./flat-number";
+import { NumberInput } from "./number-input";
 import { SelectInput } from "./select-input";
 import { SubmitButton } from "./submit-button";
 import { TextInput } from "./text-input";
@@ -22,6 +23,7 @@ const { useAppForm, withFieldGroup, withForm, useTypedAppFormContext } =
 			BooleanInput,
 			FilterInput,
 			FlatNumberInput,
+			NumberInput,
 		},
 		formComponents: {
 			SubmitButton,

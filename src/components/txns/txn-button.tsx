@@ -4,19 +4,23 @@ import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { TXN_TYPE } from "#/lib/constants";
 import { cn } from "#/lib/utils";
+import { Route } from "#/routes/__root";
 import type { Committee, TxnType } from "#/types/enums";
 import { Button, type buttonVariants } from "@/components/ui/button";
 import { TxnForm } from "./txn-form";
+import { TxnFormProvider } from "./txn-form/txn-form-context";
 
 type Props = VariantProps<typeof buttonVariants> & {
 	committee: Committee;
 	year: number;
-	className?: string;
 	type?: TxnType;
+	className?: string;
 };
 
 export function TxnButton({ variant = "default", committee, year }: Props) {
 	const [open, setOpen] = useState(false);
+	const { auth } = Route.useRouteContext();
+
 	return (
 		<Popover.Root open={open} onOpenChange={setOpen}>
 			<Popover.Trigger asChild>
@@ -56,7 +60,14 @@ export function TxnButton({ variant = "default", committee, year }: Props) {
 							className=" capitalize"
 							modalTitle={`Add ${t} details`}
 							modalContent={
-								<TxnForm type={t} committee={committee} year={year} />
+								<TxnFormProvider
+									committee={committee}
+									year={year}
+									type={t}
+									userId={auth.userId as string}
+								>
+									<TxnForm type={t} committee={committee} year={year} />
+								</TxnFormProvider>
 							}
 						>
 							{t}

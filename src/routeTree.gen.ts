@@ -16,7 +16,7 @@ import { Route as CommitteeTransactionsRouteImport } from './routes/$committee/t
 import { Route as SignInSplatRouteImport } from './routes/sign-in.$'
 import { Route as SignUpSplatRouteImport } from './routes/sign-up.$'
 import { Route as CommitteeYearIndexRouteImport } from './routes/$committee/$year/index'
-import { Route as CommitteeYearTxnTypeDonationTypeIndexRouteImport } from './routes/$committee/$year/$txnType/$donationType/index'
+import { Route as CommitteeYearDonationTypeIndexRouteImport } from './routes/$committee/$year/$donationType/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -53,10 +53,10 @@ const CommitteeYearIndexRoute = CommitteeYearIndexRouteImport.update({
   path: '/$committee/$year/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CommitteeYearTxnTypeDonationTypeIndexRoute =
-  CommitteeYearTxnTypeDonationTypeIndexRouteImport.update({
-    id: '/$committee/$year/$txnType/$donationType/',
-    path: '/$committee/$year/$txnType/$donationType/',
+const CommitteeYearDonationTypeIndexRoute =
+  CommitteeYearDonationTypeIndexRouteImport.update({
+    id: '/$committee/$year/$donationType/',
+    path: '/$committee/$year/$donationType/',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -68,7 +68,7 @@ export interface FileRoutesByFullPath {
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
   '/$committee/$year/': typeof CommitteeYearIndexRoute
-  '/$committee/$year/$txnType/$donationType/': typeof CommitteeYearTxnTypeDonationTypeIndexRoute
+  '/$committee/$year/$donationType/': typeof CommitteeYearDonationTypeIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -78,7 +78,7 @@ export interface FileRoutesByTo {
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
   '/$committee/$year': typeof CommitteeYearIndexRoute
-  '/$committee/$year/$txnType/$donationType': typeof CommitteeYearTxnTypeDonationTypeIndexRoute
+  '/$committee/$year/$donationType': typeof CommitteeYearDonationTypeIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -89,7 +89,7 @@ export interface FileRoutesById {
   '/sign-in/$': typeof SignInSplatRoute
   '/sign-up/$': typeof SignUpSplatRoute
   '/$committee/$year/': typeof CommitteeYearIndexRoute
-  '/$committee/$year/$txnType/$donationType/': typeof CommitteeYearTxnTypeDonationTypeIndexRoute
+  '/$committee/$year/$donationType/': typeof CommitteeYearDonationTypeIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -101,7 +101,7 @@ export interface FileRouteTypes {
     | '/sign-in/$'
     | '/sign-up/$'
     | '/$committee/$year/'
-    | '/$committee/$year/$txnType/$donationType/'
+    | '/$committee/$year/$donationType/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -111,7 +111,7 @@ export interface FileRouteTypes {
     | '/sign-in/$'
     | '/sign-up/$'
     | '/$committee/$year'
-    | '/$committee/$year/$txnType/$donationType'
+    | '/$committee/$year/$donationType'
   id:
     | '__root__'
     | '/'
@@ -121,7 +121,7 @@ export interface FileRouteTypes {
     | '/sign-in/$'
     | '/sign-up/$'
     | '/$committee/$year/'
-    | '/$committee/$year/$txnType/$donationType/'
+    | '/$committee/$year/$donationType/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -132,7 +132,7 @@ export interface RootRouteChildren {
   SignInSplatRoute: typeof SignInSplatRoute
   SignUpSplatRoute: typeof SignUpSplatRoute
   CommitteeYearIndexRoute: typeof CommitteeYearIndexRoute
-  CommitteeYearTxnTypeDonationTypeIndexRoute: typeof CommitteeYearTxnTypeDonationTypeIndexRoute
+  CommitteeYearDonationTypeIndexRoute: typeof CommitteeYearDonationTypeIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -186,11 +186,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CommitteeYearIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/$committee/$year/$txnType/$donationType/': {
-      id: '/$committee/$year/$txnType/$donationType/'
-      path: '/$committee/$year/$txnType/$donationType'
-      fullPath: '/$committee/$year/$txnType/$donationType/'
-      preLoaderRoute: typeof CommitteeYearTxnTypeDonationTypeIndexRouteImport
+    '/$committee/$year/$donationType/': {
+      id: '/$committee/$year/$donationType/'
+      path: '/$committee/$year/$donationType'
+      fullPath: '/$committee/$year/$donationType/'
+      preLoaderRoute: typeof CommitteeYearDonationTypeIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -204,8 +204,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignInSplatRoute: SignInSplatRoute,
   SignUpSplatRoute: SignUpSplatRoute,
   CommitteeYearIndexRoute: CommitteeYearIndexRoute,
-  CommitteeYearTxnTypeDonationTypeIndexRoute:
-    CommitteeYearTxnTypeDonationTypeIndexRoute,
+  CommitteeYearDonationTypeIndexRoute: CommitteeYearDonationTypeIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

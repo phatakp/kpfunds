@@ -4,11 +4,11 @@ import { useState } from "react";
 import { useGetMemberOptions } from "#/client/actions/users.actions";
 import { Button } from "#/components/ui/button";
 import { useTypedAppFormContext } from "#/components/ui/form/hooks";
-import { useTxnFormContext } from "./txn-filter-context";
+import { useTxnFilterFormContext } from "./txn-filter-context";
 
 export function UserFilter() {
 	const [show, setShow] = useState(false);
-	const options = useTxnFormContext();
+	const options = useTxnFilterFormContext();
 	const form = useTypedAppFormContext({ ...options });
 	const committee = useSelector(form.store, (state) => state.values.committee);
 

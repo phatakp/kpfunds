@@ -5,9 +5,9 @@ import { getTxnFilterDefaultValues } from "#/lib/utils";
 import type { Committee } from "#/types/enums";
 import type { TxnFilterFormOptions } from "#/types/txns";
 
-const TxnFormContext = createContext({} as TxnFilterFormOptions);
+const TxnFilterFormContext = createContext({} as TxnFilterFormOptions);
 
-export const TxnFormProvider = ({
+export const TxnFilterFormProvider = ({
 	children,
 	committee,
 	year,
@@ -16,9 +16,9 @@ export const TxnFormProvider = ({
 	committee: Committee;
 	year: number;
 }) => {
-	const txnFormOptions = getTxnFilterDefaultValues(committee, year);
+	const txnFilterFormOptions = getTxnFilterDefaultValues(committee, year);
 	const form = useAppForm({
-		...txnFormOptions,
+		...txnFilterFormOptions,
 		validators: { onChange: TxnFilterSchema },
 		onSubmit: () => {},
 	});
@@ -30,7 +30,7 @@ export const TxnFormProvider = ({
 	}, [committee, form.setFieldValue]);
 
 	return (
-		<TxnFormContext.Provider value={txnFormOptions}>
+		<TxnFilterFormContext.Provider value={txnFilterFormOptions}>
 			<form
 				className="px-4"
 				onSubmit={(e) => {
@@ -40,8 +40,8 @@ export const TxnFormProvider = ({
 			>
 				<form.AppForm>{children}</form.AppForm>
 			</form>
-		</TxnFormContext.Provider>
+		</TxnFilterFormContext.Provider>
 	);
 };
 
-export const useTxnFormContext = () => useContext(TxnFormContext);
+export const useTxnFilterFormContext = () => useContext(TxnFilterFormContext);

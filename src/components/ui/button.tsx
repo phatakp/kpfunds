@@ -50,9 +50,11 @@ function Button({
 	isLoading = false,
 	modalTitle,
 	modalContent,
+	modalContentClass,
 	...props
 }: React.ComponentProps<"button"> &
 	VariantProps<typeof buttonVariants> & {
+		modalContentClass?: string;
 		modalContent?: React.ReactNode;
 		modalTitle?: string;
 		asModal?: boolean;
@@ -77,6 +79,7 @@ function Button({
 				)}
 				title={modalTitle}
 				content={modalContent}
+				contentClass={modalContentClass}
 			>
 				{props.children}
 			</Modal>

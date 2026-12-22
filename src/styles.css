@@ -69,7 +69,7 @@
   --card-foreground: oklch(0.9029 0.0292 77.5344);
   --popover: oklch(0.1928 0.0051 67.5172);
   --popover-foreground: oklch(0.9029 0.0292 77.5344);
-  --primary: oklch(0.7665 0.1387 91.0594);
+  --primary: oklch(70.293% 0.12712 91.772);
   --primary-foreground: oklch(0.1551 0.0027 67.6265);
   --secondary: oklch(0.2439 0.0096 53.0250);
   --secondary-foreground: oklch(0.9029 0.0292 77.5344);
@@ -195,7 +195,7 @@
   }
   
   .title {
-        @apply from-chart-1 via-chart-3 dark:via-chart-2 to-chart-4 bg-linear-to-br  bg-clip-text text-4xl  text-transparent font-serif font-extrabold;
+        @apply from-primary via-chart-3 dark:via-chart-2 to-chart-4 bg-linear-to-br  bg-clip-text text-4xl  text-transparent font-serif font-extrabold;
   }
 
   .inverted {

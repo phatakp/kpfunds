@@ -2,13 +2,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type z4 from "zod/v4";
 import { useModal } from "#/components/ui/modal";
 import { errorToast, successToast } from "#/components/ui/toast";
-import type { TxnFilterSchema } from "#/integrations/zod/txn.schema";
+import type {
+	ItemFilterSchema,
+	TxnFilterSchema,
+} from "#/integrations/zod/txn.schema";
 import { capitalize } from "#/lib/utils";
 import { createTxn, deleteTxn, updateTxn } from "#/server/functions/txns.fn";
 import type { Committee } from "#/types/enums";
 import {
 	buildingTotalOptions,
 	committeeTotalOptions,
+	itemOptions,
 	memberTotalOptions,
 	TXN_KEYS,
 	txnOptions,
@@ -29,6 +33,12 @@ export function useBuildingTotals(committee: Committee) {
 
 export function useGetTransactions(filters: z4.infer<typeof TxnFilterSchema>) {
 	return useQuery(txnOptions(filters));
+}
+
+export function useGetAvailableItems(
+	filters: z4.infer<typeof ItemFilterSchema>,
+) {
+	return useQuery(itemOptions(filters));
 }
 
 export function useCreateTxn() {

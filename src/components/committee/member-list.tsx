@@ -1,6 +1,13 @@
 import { useMemberTotals } from "#/client/actions/txn.actions";
 import { cn, normalizeMoney } from "#/lib/utils";
 import type { Committee } from "#/types/enums";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "../ui/card";
 import { MemberItem } from "./member-item";
 
 type Props = {
@@ -18,24 +25,32 @@ export function MemberList({
 }: Props) {
 	const { data: totals = [] } = useMemberTotals(committee);
 	const grouped = Object.groupBy(totals, (t) => t.userId);
-	const users = Object.entries(grouped).map(([key, items]) => ({
-		userId: key,
-		name: items?.at(0)?.name,
-		flat: items?.at(0)?.flat,
-		items,
-		total: normalizeMoney(
-			items?.reduce((acc, b) => acc + b.totalBalance, 0) ?? 0,
-		),
-	}));
+	const users = Object.entries(grouped)
+		.map(([key, items]) => ({
+			userId: key,
+			name: items?.at(0)?.name,
+			flat: items?.at(0)?.flat,
+			items,
+			total: normalizeMoney(
+				items?.reduce((acc, b) => acc + b.totalBalance, 0) ?? 0,
+			),
+		}))
+		.sort((a, b) => b.total - a.total);
 
 	return (
-		<div className="flex flex-col gap-6 w-full bg-background">
-			<h2 className="title text-xl">
-				Active Member {isActiveMember ? "Balances" : "List"}
-			</h2>
-			<div className={cn("grid gap-4 w-full", className)}>
-				{users.map((user) => (
+		<Card className="w-full bg-background p-0">
+			<CardHeader className="pt-4">
+				<CardTitle className="title text-xl">
+					Active Member {isActiveMember ? "Balances" : "List"}
+				</CardTitle>
+				{isActiveMember && (
+					<CardDescription>Click on row to see details</CardDescription>
+				)}
+			</CardHeader>
+			<CardContent className={cn("grid w-full p-0 pb-6", className)}>
+				{users.map((user, i) => (
 					<MemberItem
+						idx={i}
 						user={user}
 						isMember={isActiveMember}
 						key={user.userId}
@@ -43,7 +58,7 @@ export function MemberList({
 						year={year}
 					/>
 				))}
-			</div>
-		</div>
+			</CardContent>
+		</Card>
 	);
 }

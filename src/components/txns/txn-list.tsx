@@ -4,21 +4,24 @@ import { useState } from "react";
 import { useGetTransactions } from "#/client/actions/txn.actions";
 import { TXN_TYPE } from "#/lib/constants";
 import { cn, normalizeMoney } from "#/lib/utils";
+import { Route } from "#/routes/__root";
 import { Amount } from "@/components/shared/amount";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useTypedAppFormContext } from "@/components/ui/form/hooks";
-import { useTxnFormContext } from "./filters/txn-filter-context";
+import { useTxnFilterFormContext } from "./filters/txn-filter-context";
 import { TxnFilters } from "./filters/txn-filters";
+import { ListColumn } from "./list-column";
 import { TxnForm } from "./txn-form";
+import { TxnFormProvider } from "./txn-form/txn-form-context";
 import { TxnItemLoader } from "./txn-item-loader";
-import { TxnListColumn } from "./txn-list-column";
 import { TxnListItem } from "./txn-list-item";
 
 export function TxnList() {
+	const { auth } = Route.useRouteContext();
 	const [show, setShow] = useState(true);
-	const options = useTxnFormContext();
+	const options = useTxnFilterFormContext();
 	const form = useTypedAppFormContext({ ...options });
 	const formData = useSelector(form.store, (state) => ({ ...state.values }));
 
@@ -45,7 +48,7 @@ export function TxnList() {
 	return (
 		<Card className="flex flex-col w-full p-0">
 			<CardHeader className="grid grid-cols-12 gap-1 items-center bg-primary text-primary-foreground p-4 pb-2 font-semibold rounded-t-lg">
-				<TxnListColumn size="sm" className="col-span-2">
+				<ListColumn size="sm" className="col-span-2">
 					<Button
 						variant={"ghost"}
 						size={"icon-sm"}
@@ -57,13 +60,13 @@ export function TxnList() {
 							<FunnelIcon className=" size-4" />
 						)}
 					</Button>
-				</TxnListColumn>
-				<TxnListColumn size="sm" className="col-span-10 grid gap-1">
+				</ListColumn>
+				<ListColumn size="sm" className="col-span-10 grid gap-1">
 					Transaction Details
 					<span className="text-xs text-muted">Click on row to edit</span>
-				</TxnListColumn>
+				</ListColumn>
 
-				<TxnListColumn size="md" className="">
+				<ListColumn size="md" className="">
 					<Button
 						variant={"ghost"}
 						size={"icon-sm"}
@@ -75,13 +78,14 @@ export function TxnList() {
 							<FunnelIcon className=" size-4" />
 						)}
 					</Button>
-				</TxnListColumn>
-				<TxnListColumn size="md" className="col-span-8">
-					Transaction Details
-				</TxnListColumn>
-				<TxnListColumn size="md" className="col-span-3 justify-end pr-4">
+				</ListColumn>
+				<ListColumn size="md" className="col-span-8 flex flex-col gap-1">
+					<span>Transaction Details</span>
+					<span className="text-xs text-muted">Click on row to edit</span>
+				</ListColumn>
+				<ListColumn size="md" className="col-span-3 justify-end pr-4">
 					Amount
-				</TxnListColumn>
+				</ListColumn>
 			</CardHeader>
 
 			<CardContent className="p-0 rounded-b-xl -mt-4">
@@ -110,12 +114,20 @@ export function TxnList() {
 								)}
 								modalTitle={`Update ${txn.txnType}`}
 								modalContent={
-									<TxnForm
+									<TxnFormProvider
 										committee={txn.committee}
 										year={txn.year}
 										type={txn.txnType}
 										txn={txn}
-									/>
+										userId={auth.userId as string}
+									>
+										<TxnForm
+											committee={txn.committee}
+											year={txn.year}
+											type={txn.txnType}
+											txn={txn}
+										/>
+									</TxnFormProvider>
 								}
 							>
 								<TxnListItem txn={txn} />

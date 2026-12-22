@@ -2,7 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { useCommitteeTotals } from "#/client/actions/txn.actions";
 import { useJoinMember } from "#/client/actions/users.actions";
 import { Amount } from "#/components/shared/amount";
-import { normalizeMoney } from "#/lib/utils";
+import { cn, normalizeMoney } from "#/lib/utils";
 import { Route } from "#/routes/__root";
 import type { Committee } from "#/types/enums";
 import { TxnButton } from "@/components/txns/txn-button";
@@ -22,12 +22,14 @@ type Props = {
 	year: number;
 	isMember: boolean;
 	isActiveMember: boolean;
+	hideDetails?: boolean;
 };
 export function TotalBalance({
 	committee,
 	year,
 	isMember,
 	isActiveMember,
+	hideDetails = false,
 }: Props) {
 	const { auth } = Route.useRouteContext();
 	const { data: totals = [] } = useCommitteeTotals(committee);
@@ -48,80 +50,86 @@ export function TotalBalance({
 		.filter((t) => t.totalBalance !== 0);
 
 	return (
-		<Card className="w-full inverted">
+		<Card className={cn("w-full", !hideDetails && "inverted")}>
 			<CardHeader>
-				<CardDescription className="text-background/70 font-bold text-base">
+				<CardDescription
+					className={cn("title text-xl", !hideDetails && "text-background/70")}
+				>
 					Current Committee Balance
 				</CardDescription>
 				<CardTitle>
 					<Amount
 						amount={normalizeMoney(total)}
 						containerClass="justify-start"
-						className="text-background"
-						iconClass="text-background/70"
+						className={cn(!hideDetails ? "text-background" : "")}
+						iconClass={cn(!hideDetails ? "text-background/70" : "")}
 						animate
 					/>
 				</CardTitle>
 			</CardHeader>
-			<CardContent className="p-0">
-				{isActiveMember && (
-					<div className="flex flex-col gap-2">
-						{currYear.map((t) => (
-							<div
-								className="flex items-center justify-between px-4"
-								key={`${t.txnType}-${t.donationType}`}
-							>
-								<span className="text-sm text-background capitalize ">{`${t.donationType ?? t.committee} ${t.txnType}s`}</span>
+			{!hideDetails && (
+				<CardContent className="p-0">
+					{isActiveMember && (
+						<div className="flex flex-col gap-2">
+							{currYear.map((t) => (
+								<div
+									className="flex items-center justify-between px-4"
+									key={`${t.txnType}-${t.donationType}`}
+								>
+									<span className="text-sm text-background capitalize ">{`${year} ${t.donationType ?? t.committee} ${t.txnType}s`}</span>
+									<Amount
+										amount={normalizeMoney(t.totalBalance)}
+										className="text-base text-background"
+										iconClass="text-background/70 size-3"
+									/>
+								</div>
+							))}
+
+							<div className="flex items-center justify-between bg-input/50 px-4 py-2">
+								<span className="text-sm text-secondary-foreground capitalize">
+									{`${year} Balance`}
+								</span>
 								<Amount
-									amount={normalizeMoney(t.totalBalance)}
-									className="text-base text-background"
-									iconClass="text-background/70 size-3"
+									amount={normalizeMoney(currYearBalance)}
+									className="text-base text-secondary-foreground"
+									iconClass="text-secondary-foreground size-3"
 								/>
 							</div>
-						))}
 
-						<div className="flex items-center justify-between bg-input/50 px-4 py-2">
-							<span className="text-sm text-secondary-foreground capitalize">
-								{`${year} Balance`}
-							</span>
-							<Amount
-								amount={normalizeMoney(currYearBalance)}
-								className="text-base text-secondary-foreground"
-								iconClass="text-secondary-foreground size-3"
-							/>
+							{otherYearBalance.map((t) => (
+								<div
+									className="flex items-center justify-between px-4"
+									key={`${t.year}`}
+								>
+									<span className="text-sm text-background capitalize">{`${t.year} Balance`}</span>
+									<Amount
+										amount={normalizeMoney(t.totalBalance)}
+										className="text-base text-background"
+										iconClass="text-background/70 size-3"
+									/>
+								</div>
+							))}
 						</div>
+					)}
 
-						{otherYearBalance.map((t) => (
-							<div
-								className="flex items-center justify-between px-4"
-								key={`${t.year}`}
+					<div className="px-4">
+						{!!auth.userId && !isMember && (
+							<Button
+								variant={"success"}
+								onClick={() => becomeMember({ data: { committee } })}
 							>
-								<span className="text-sm text-background capitalize">{`${t.year} Balance`}</span>
-								<Amount
-									amount={normalizeMoney(t.totalBalance)}
-									className="text-base text-background"
-									iconClass="text-background/70 size-3"
-								/>
-							</div>
-						))}
+								Become a Member <ArrowRight />
+							</Button>
+						)}
+						{!!auth.userId && isMember && !isActiveMember && (
+							<Badge variant={"destructive"}>
+								Membership Awaiting Approval
+							</Badge>
+						)}
 					</div>
-				)}
-
-				<div className="px-4">
-					{!!auth.userId && !isMember && (
-						<Button
-							variant={"success"}
-							onClick={() => becomeMember({ data: { committee } })}
-						>
-							Become a Member <ArrowRight />
-						</Button>
-					)}
-					{!!auth.userId && isMember && !isActiveMember && (
-						<Badge variant={"destructive"}>Membership Awaiting Approval</Badge>
-					)}
-				</div>
-			</CardContent>
-			{isActiveMember && (
+				</CardContent>
+			)}
+			{isActiveMember && !hideDetails && (
 				<CardFooter>
 					<TxnButton variant={"secondary"} committee={committee} year={year} />
 				</CardFooter>

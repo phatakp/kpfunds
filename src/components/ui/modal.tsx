@@ -24,6 +24,7 @@ type Props = {
 	initOpen?: boolean;
 	titleClass?: string;
 	headerClass?: string;
+	contentClass?: string;
 	btnClass?: string;
 	closeBtnClass?: string;
 	onClose?: () => void;
@@ -47,6 +48,7 @@ export function Modal({
 	initOpen,
 	titleClass,
 	headerClass,
+	contentClass,
 	btnClass,
 	closeBtnClass,
 	onClose,
@@ -68,7 +70,10 @@ export function Modal({
 			<Dialog onOpenChange={setOpen} open={open}>
 				<DialogTrigger className={cn(btnClass)}>{children}</DialogTrigger>
 				<DialogContent
-					className="w-full  p-0 max-w-[calc(100%-2rem)] mr-4 min-w-0"
+					className={cn(
+						"w-full p-0 max-w-[calc(100%-2rem)] mr-4 min-w-0",
+						contentClass,
+					)}
 					closeBtnClass={closeBtnClass}
 				>
 					<DialogHeader className={cn(headerClass)}>

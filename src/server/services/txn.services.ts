@@ -1,14 +1,22 @@
 import type z4 from "zod/v4";
-import type { DBResident, DBTxn } from "#/db/schema";
+import type { DBBooking, DBResident, DBTxn } from "#/db/schema";
 import type {
+	ItemFilterSchema,
 	TxnFilterSchema,
 	TxnFormSchema,
 } from "#/integrations/zod/txn.schema";
 import { TXN_TYPE } from "#/lib/constants";
-import { mapToDonation, maptoTxn, maptoUpdateTxn } from "#/lib/utils";
+import {
+	mapToBooking,
+	mapToBookingWithItem,
+	mapToDonation,
+	mapToItem,
+	maptoTxn,
+	maptoUpdateTxn,
+} from "#/lib/utils";
 import { TxnRepo } from "#/server/repos/txn.repo";
 import type { DbConnection } from "#/types/common";
-import type { FullTransaction } from "#/types/txns";
+import type { BookingWithItem, FullTransaction } from "#/types/txns";
 import { configService } from "./config.services";
 import { userService } from "./users.services";
 
@@ -34,11 +42,32 @@ export class TxnService {
 		return this._repo.getTransactions(tx, filters);
 	}
 
+	async getAvailableItems(
+		tx: DbConnection,
+		filters: z4.infer<typeof ItemFilterSchema>,
+	) {
+		return this._repo.getAvailableItems(tx, filters);
+	}
+
 	async deleteTxn(tx: DbConnection, data: Pick<DBTxn, "id">) {
 		const txn = await this._repo.findById(tx, { id: data.id });
 		const isTransfer = txn.txnType === TXN_TYPE.TRANSFER;
 		const key = isTransfer ? (txn.transferKey as string) : txn.id;
-		return this._repo.deleteTxn(tx, key, isTransfer);
+		const isItemized = Boolean(txn.donation?.type);
+		return await tx.transaction(async (t) => {
+			if (isItemized) {
+				const bookings = await this._repo.getBookingsById(t, txn.id);
+				for (const booking of bookings) {
+					await this._repo.reverseItemBooking(t, {
+						id: booking.itemId,
+						committee: txn.committee,
+						amountPaise: booking.amountPaise,
+						quantity: booking.quantity,
+					});
+				}
+			}
+			await this._repo.deleteTxn(t, key, isTransfer);
+		});
 	}
 
 	async insertTxn(
@@ -46,66 +75,95 @@ export class TxnService {
 		data: z4.infer<typeof TxnFormSchema> & { loggedBy: string },
 	) {
 		try {
-			return await tx.transaction(async (t) => {
-				const { committee, userId, toUserId } = data;
-				const isDonation = data.txnType === TXN_TYPE.DONATION;
-				const isExternal = Boolean(data.donation?.isExternal);
+			return await tx.transaction(
+				async (t) => {
+					const { committee, userId, toUserId } = data;
+					const isDonation = data.txnType === TXN_TYPE.DONATION;
+					const isExternal = Boolean(data.donation?.isExternal);
+					const isItemized = Boolean(data.donation?.isItemized);
 
-				const user = await userService.isMemberActive(t, { committee, userId });
-				if (!user?.isActive) throw new Error("Not an active member");
-
-				const residentId = data.donation.residentId;
-				let resident: DBResident | null = null;
-				if (isDonation && !isExternal) {
-					if (!residentId) throw new Error("Donor Resident required");
-					if (data.donation.flatId)
-						resident = await configService.insertResident(t, {
-							flatId: data.donation.flatId,
-							name: residentId,
-						});
-					else resident = await configService.getResidentById(t, residentId);
-				}
-
-				let transferKey: string | null = null;
-				const now = new Date();
-
-				if (data.txnType === TXN_TYPE.TRANSFER) {
-					const toUser = await userService.isMemberActive(t, {
+					const user = await userService.isMemberActive(t, {
 						committee,
-						userId: toUserId as string,
+						userId,
 					});
-					if (!toUser?.isActive) throw new Error("Not an active member");
+					if (!user?.isActive) throw new Error("Not an active member");
 
-					transferKey = crypto.randomUUID();
-					await this._repo.insertTxn(
-						t,
-						maptoTxn(data, toUser, transferKey, now, true),
-					);
-				}
+					const residentId = data.donation.residentId;
+					let resident: DBResident | null = null;
+					if (isDonation && !isExternal) {
+						if (!residentId) throw new Error("Donor Resident required");
+						if (data.donation.flatId)
+							resident = await configService.insertResident(t, {
+								flatId: data.donation.flatId,
+								name: residentId,
+							});
+						else resident = await configService.getResidentById(t, residentId);
+					}
 
-				const txn = await this._repo.insertTxn(
-					t,
-					maptoTxn(data, user, transferKey, now),
-				);
-				if (txn.txnType === TXN_TYPE.DONATION) {
-					const donation = await this._repo.insertDonation(
+					let transferKey: string | null = null;
+					const now = new Date();
+
+					if (data.txnType === TXN_TYPE.TRANSFER) {
+						const toUser = await userService.isMemberActive(t, {
+							committee,
+							userId: toUserId as string,
+						});
+						if (!toUser?.isActive) throw new Error("Not an active member");
+
+						transferKey = crypto.randomUUID();
+						await this._repo.insertTxn(
+							t,
+							maptoTxn(data, toUser, transferKey, now, true),
+						);
+					}
+
+					const txn = await this._repo.insertTxn(
 						t,
-						mapToDonation(txn, isExternal, resident),
+						maptoTxn(data, user, transferKey, now),
 					);
+					if (txn.txnType === TXN_TYPE.DONATION) {
+						const donation = await this._repo.insertDonation(
+							t,
+							mapToDonation(txn, isExternal, isItemized, resident),
+						);
+						if (isItemized) {
+							const bookings: DBBooking[] = [];
+							const resp: BookingWithItem[] = [];
+							for (const req of data.donation.bookings) {
+								const item = await this._repo.updateItemForBooking(
+									t,
+									mapToItem(req),
+								);
+								if (!item) throw new Error("Item not available anymore");
+								bookings.push(mapToBooking(donation.txnId, item.id, req));
+								resp.push(mapToBookingWithItem(item, req));
+							}
+							await this._repo.insertBooking(t, bookings);
+							return {
+								...txn,
+								toUserId,
+								user,
+								donation: { ...donation, resident, bookings: resp },
+							} as FullTransaction;
+						}
+						return {
+							...txn,
+							toUserId,
+							user,
+							donation: donation
+								? { ...donation, resident, bookings: [] }
+								: null,
+						} as FullTransaction;
+					}
 					return {
 						...txn,
 						toUserId,
 						user,
-						donation: donation ? { ...donation, resident, bookings: [] } : null,
+						donation: null,
 					} as FullTransaction;
-				}
-				return {
-					...txn,
-					toUserId,
-					user,
-					donation: null,
-				} as FullTransaction;
-			});
+				},
+				{ behavior: "immediate" },
+			);
 		} catch (err) {
 			console.error(err);
 			throw new Error("Request could not be completed");

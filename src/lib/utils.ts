@@ -3,13 +3,18 @@ import type { ClassValue } from "clsx";
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import z4 from "zod/v4";
-import type { DBResident, DBTxn } from "#/db/schema";
+import {
+	committeeMemberRelations,
+	type DBDonationItem,
+	type DBResident,
+	type DBTxn,
+} from "#/db/schema";
 import type { TxnFormSchema } from "#/integrations/zod/txn.schema";
 import type { SelectOption } from "#/types/common";
 import type { Committee } from "#/types/enums";
-import type { TxnFilterFormValues } from "#/types/txns";
+import type { BookingRequest, TxnFilterFormValues } from "#/types/txns";
 import type { UserCheck } from "#/types/users";
-import { COMMITTEE, TXN_TYPE } from "./constants";
+import { COMMITTEE, DONATION_TYPE, TXN_TYPE } from "./constants";
 
 export function cn(...inputs: ClassValue[]) {
 	return twMerge(clsx(inputs));
@@ -138,7 +143,7 @@ export function getLinks(
 		},
 		{
 			title: `${committee === COMMITTEE.CULTURAL ? "Annadaan" : "Item Bookings"}`,
-			href: `/${committee}/${year}/donations/${committee === COMMITTEE.CULTURAL ? "annadaan" : "items"}`,
+			href: `/${committee}/${year}/${committee === COMMITTEE.CULTURAL ? "annadaan" : "items"}`,
 			show: isActive,
 		},
 	].filter((l) => l.show);
@@ -183,6 +188,7 @@ export function getDescription(
 export function mapToDonation(
 	txn: DBTxn,
 	isExternal: boolean,
+	isItemized: boolean,
 	resident: DBResident | null,
 ) {
 	return {
@@ -190,7 +196,12 @@ export function mapToDonation(
 		isExternal,
 		residentId: resident?.id ?? null,
 		isConfirmed: true,
-		type: null,
+		type:
+			isItemized && txn.committee === COMMITTEE.CULTURAL
+				? DONATION_TYPE.ANNADAAN
+				: isItemized
+					? DONATION_TYPE.ITEMS
+					: null,
 	};
 }
 export function maptoTxn(
@@ -223,6 +234,42 @@ export function maptoTxn(
 		createdAt: now,
 		updatedAt: now,
 		remarks: data.remarks ?? null,
+	};
+}
+
+export function mapToItem(req: BookingRequest) {
+	return {
+		id: req.item.id,
+		committee: req.item.committee,
+		amountPaise: normalizeMoney(req.amount, true),
+		quantity: normalizeMoney(req.quantity, true),
+	};
+}
+
+export function mapToBooking(
+	donationId: string,
+	itemId: string,
+	req: BookingRequest,
+) {
+	return {
+		id: req.id,
+		donationId,
+		itemId,
+		amountPaise: normalizeMoney(req.amount, true),
+		quantity: normalizeMoney(req.quantity, true),
+	};
+}
+
+export function mapToBookingWithItem(
+	item: DBDonationItem,
+	req: BookingRequest,
+) {
+	const { isAvailable, year, committee, ...rest } = item;
+	return {
+		id: req.id,
+		item: rest,
+		amountPaise: normalizeMoney(req.amount, true),
+		quantity: normalizeMoney(req.quantity, true),
 	};
 }
 
@@ -277,4 +324,43 @@ export function getTxnFilterDefaultValues(committee: Committee, year: number) {
 	return formOptions({
 		defaultValues,
 	});
+}
+
+export function getStepAmount(currAmt: number) {
+	return currAmt > 100_000
+		? 10_000
+		: currAmt > 50_000
+			? 5000
+			: currAmt > 10_000
+				? 1000
+				: currAmt > 1000
+					? 500
+					: 100;
+}
+
+export function getStepQty(currQty: number) {
+	return currQty > 20 ? 2 : currQty > 2 ? 1 : 0.5;
+}
+
+export function getDefaultBooking(
+	committee: Committee,
+	year: number,
+	item?: DBDonationItem,
+) {
+	return {
+		id: crypto.randomUUID(),
+		quantity: item ? normalizeMoney(item.quantity - item.bookedQty) : 0,
+		amount: item ? normalizeMoney(item.amountPaise - item.bookedAmtPaise) : 0,
+		item: {
+			id: item?.id ?? "",
+			name: item?.name ?? "",
+			committee: item?.committee ?? committee,
+			year: item?.year ?? year,
+			amount: normalizeMoney(item?.amountPaise ?? 0),
+			quantity: normalizeMoney(item?.quantity ?? 0),
+			price: normalizeMoney(item?.pricePaise ?? 0),
+			bookedQty: normalizeMoney(item?.bookedQty ?? 0),
+			bookedAmt: normalizeMoney(item?.bookedAmtPaise ?? 0),
+		},
+	};
 }
