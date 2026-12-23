@@ -32,7 +32,7 @@ export function Navbar() {
 		<header
 			className={cn(
 				"sticky inset-x-0 top-0 z-99 px-4 items-center flex transition-colors duration-400 ease-in-out",
-				"mb-0",
+				"mb-0 bg-background",
 			)}
 		>
 			<nav className="flex items-center justify-between container w-full h-full py-4">

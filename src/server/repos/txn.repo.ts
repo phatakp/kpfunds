@@ -8,6 +8,7 @@ import {
 	eq,
 	exists,
 	getTableColumns,
+	gt,
 	gte,
 	isNull,
 	like,
@@ -19,7 +20,7 @@ import {
 	sql,
 	sum,
 } from "drizzle-orm";
-import { alias } from "drizzle-orm/sqlite-core";
+import { alias, unionAll } from "drizzle-orm/sqlite-core";
 import type z4 from "zod/v4";
 import {
 	type DBBooking,
@@ -34,16 +35,14 @@ import {
 	transactions,
 	users,
 } from "#/db/schema";
-import type {
-	ItemFilterSchema,
-	TxnFilterSchema,
-} from "#/integrations/zod/txn.schema";
+import type { ItemFilterSchema } from "#/integrations/zod/txn.schema";
 import { COMMITTEE, DONATION_TYPE, PAGE_SIZE, TXN_TYPE } from "#/lib/constants";
 import type { DbConnection } from "#/types/common";
 import type {
 	BookingWithItem,
 	FullTransaction,
 	ItemPage,
+	TxnFilterFormValues,
 	TxnPage,
 } from "#/types/txns";
 import { ConfigRepo } from "./config.repo";
@@ -91,7 +90,7 @@ export class TxnRepo {
 		return tx.$with("ledger").as(txns);
 	}
 
-	buildBaseDonations(tx: DbConnection, data: z4.infer<typeof TxnFilterSchema>) {
+	buildBaseDonations(tx: DbConnection, data: TxnFilterFormValues) {
 		// 1. CTE: Aggregate 1-to-many bookings + their 1-to-1 item details per donation
 		return tx.$with("bookings_by_donation").as(
 			tx
@@ -138,26 +137,67 @@ export class TxnRepo {
 		);
 	}
 
-	buildTransferLinks(tx: DbConnection, data: z4.infer<typeof TxnFilterSchema>) {
+	buildTransferLinks(tx: DbConnection, data: TxnFilterFormValues) {
 		// 1. CTE: Sender + Receiver Link
-		return tx.$with("transfer_links").as(
-			tx
-				.select({ linkId: transactions.id, toUserId: this.toUserTxns.userId })
-				.from(transactions)
-				.innerJoin(
-					this.toUserTxns,
-					eq(transactions.transferKey, this.toUserTxns.transferKey),
-				)
-				.where(
-					and(
-						eq(transactions.committee, data.committee),
-						eq(transactions.year, data.year),
-						eq(transactions.txnType, TXN_TYPE.TRANSFER),
-						lt(transactions.amountPaise, 0),
-						not(eq(transactions.userId, this.toUserTxns.userId)),
-					),
+		const debitRows = tx
+			.select({
+				linkId: sql<typeof transactions.$inferSelect.id>`${transactions.id}`.as(
+					"link_id",
 				),
-		);
+				fromUserId: sql<
+					typeof transactions.$inferSelect.userId
+				>`${transactions.userId}`.as("from_user_id"),
+				toUserId: sql<
+					typeof transactions.$inferSelect.userId
+				>`${this.toUserTxns.userId}`.as("to_user_id"),
+			})
+			.from(transactions)
+			.innerJoin(
+				this.toUserTxns,
+				eq(transactions.transferKey, this.toUserTxns.transferKey),
+			)
+			.where(
+				and(
+					eq(transactions.committee, data.committee),
+					eq(transactions.txnType, TXN_TYPE.TRANSFER),
+					lt(transactions.amountPaise, 0),
+					not(eq(transactions.userId, this.toUserTxns.userId)),
+					data.committee === COMMITTEE.CULTURAL
+						? eq(transactions.year, data.year)
+						: undefined,
+				),
+			);
+
+		const creditRows = tx
+			.select({
+				linkId: sql<typeof transactions.$inferSelect.id>`${transactions.id}`.as(
+					"link_id",
+				),
+				fromUserId: sql<
+					typeof transactions.$inferSelect.userId
+				>`${this.toUserTxns.userId}`.as("from_user_id"),
+				toUserId: sql<
+					typeof transactions.$inferSelect.userId
+				>`${transactions.userId}`.as("to_user_id"),
+			})
+			.from(transactions)
+			.innerJoin(
+				this.toUserTxns,
+				eq(transactions.transferKey, this.toUserTxns.transferKey),
+			)
+			.where(
+				and(
+					eq(transactions.committee, data.committee),
+					eq(transactions.txnType, TXN_TYPE.TRANSFER),
+					gt(transactions.amountPaise, 0),
+					not(eq(transactions.userId, this.toUserTxns.userId)),
+					data.committee === COMMITTEE.CULTURAL
+						? eq(transactions.year, data.year)
+						: undefined,
+				),
+			);
+
+		return tx.$with("transfer_links").as(unionAll(debitRows, creditRows));
 	}
 
 	async committeeTotals(tx: DbConnection, data: Pick<DBTxn, "committee">) {
@@ -234,10 +274,7 @@ export class TxnRepo {
 			.groupBy(ledger.building, ledger.year);
 	}
 
-	async getTransactions(
-		tx: DbConnection,
-		filters: z4.infer<typeof TxnFilterSchema>,
-	) {
+	async getTransactions(tx: DbConnection, filters: TxnFilterFormValues) {
 		try {
 			const bookingsByDonation = this.buildBaseDonations(tx, filters);
 			const transferLinks = this.buildTransferLinks(tx, filters);
@@ -289,6 +326,7 @@ export class TxnRepo {
 							like(residents.name, searchPattern),
 							like(residents.flatId, searchPattern),
 							like(transactions.description, searchPattern),
+							like(transactions.remarks, searchPattern),
 						)
 					: undefined,
 
@@ -321,6 +359,7 @@ export class TxnRepo {
 					.select({
 						...getTableColumns(transactions),
 						donation: donations,
+						fromUserId: transferLinks.fromUserId,
 						toUserId: transferLinks.toUserId,
 						user: users,
 						resident: residents,
@@ -334,9 +373,14 @@ export class TxnRepo {
 						),
 					})
 					.from(transactions)
-					.innerJoin(users, eq(transactions.userId, users.id))
-					.leftJoin(donations, eq(transactions.id, donations.txnId))
 					.leftJoin(transferLinks, eq(transactions.id, transferLinks.linkId))
+					.innerJoin(
+						users,
+						filters.txnType === TXN_TYPE.TRANSFER
+							? eq(transferLinks.fromUserId, users.id)
+							: eq(transactions.userId, users.id),
+					)
+					.leftJoin(donations, eq(transactions.id, donations.txnId))
 					.leftJoin(residents, eq(donations.residentId, residents.id))
 					.leftJoin(flats, eq(residents.flatId, flats.id))
 					.leftJoin(
@@ -349,12 +393,19 @@ export class TxnRepo {
 					.offset(offset),
 
 				tx
+					.with(transferLinks)
 					.select({
 						total: sql<number>`count(*)`,
 						totalAmt: sql<number>`coalesce(sum(transactions.amount),0)`,
 					})
 					.from(transactions)
-					.innerJoin(users, eq(transactions.userId, users.id))
+					.leftJoin(transferLinks, eq(transactions.id, transferLinks.linkId))
+					.innerJoin(
+						users,
+						filters.txnType === TXN_TYPE.TRANSFER
+							? eq(transferLinks.fromUserId, users.id)
+							: eq(transactions.userId, users.id),
+					)
 					.leftJoin(donations, eq(transactions.id, donations.txnId))
 					.leftJoin(residents, eq(donations.residentId, residents.id))
 					.leftJoin(flats, eq(residents.flatId, flats.id))
@@ -362,14 +413,26 @@ export class TxnRepo {
 			]);
 
 			const items = rows.map((row) => {
-				const { donation, flat, resident, user, bookings, ...txn } = row;
+				const { donation, flat, resident, user, bookings, fromUserId, ...txn } =
+					row;
 
 				return {
 					...txn,
+					userId: txn.txnType === TXN_TYPE.TRANSFER ? fromUserId : txn.userId,
 					user,
 					donation: donation ? { ...donation, resident, bookings } : null,
 				} as FullTransaction;
 			});
+
+			// console.log(
+			// 	items.slice(0, 2).map((t) => ({
+			// 		desc: t.description,
+			// 		amt: t.amountPaise,
+			// 		userId: t.userId,
+			// 		toUserId: t.toUserId,
+			// 		user: t.user,
+			// 	})),
+			// );
 
 			return {
 				items,
@@ -392,23 +455,55 @@ export class TxnRepo {
 		// Execute data query and total count query in parallel
 		const txn = await tx.query.transactions.findFirst({
 			where: (t) => eq(t.id, data.id),
-			with: {
-				user: true,
-				donation: {
-					with: {
-						resident: true,
-						bookings: {
-							with: {
-								item: { columns: { id: true, name: true, pricePaise: true } },
-							},
-							columns: { id: true, quantity: true, amountPaise: true },
-						},
-					},
-				},
-			},
 		});
 		if (!txn) throw new Error("Transaction not found");
-		return txn as FullTransaction;
+		const bookingsByDonation = this.buildBaseDonations(tx, {
+			committee: txn.committee,
+			year: txn.year,
+		} as TxnFilterFormValues);
+		const transferLinks = this.buildTransferLinks(tx, {
+			committee: txn.committee,
+			year: txn.year,
+		} as TxnFilterFormValues);
+
+		const row = await tx
+			.with(bookingsByDonation, transferLinks)
+			.select({
+				...getTableColumns(transactions),
+				donation: donations,
+				toUserId: transferLinks.toUserId,
+				user: users,
+				resident: residents,
+				flat: flats,
+				bookings: sql<
+					BookingWithItem[]
+				>`coalesce(${bookingsByDonation.bookings}, '[]')`.mapWith((val) =>
+					typeof val === "string"
+						? (JSON.parse(val) as BookingWithItem[])
+						: val,
+				),
+			})
+			.from(transactions)
+			.innerJoin(users, eq(transactions.userId, users.id))
+			.leftJoin(donations, eq(transactions.id, donations.txnId))
+			.leftJoin(transferLinks, eq(transactions.id, transferLinks.linkId))
+			.leftJoin(residents, eq(donations.residentId, residents.id))
+			.leftJoin(flats, eq(residents.flatId, flats.id))
+			.leftJoin(
+				bookingsByDonation,
+				eq(donations.txnId, bookingsByDonation.donationId),
+			)
+			.where(eq(transactions.id, txn.id))
+			.get();
+
+		if (!row) throw new Error("Transaction not found");
+		const { donation, flat, resident, user, bookings, ...rest } = row;
+
+		return {
+			...rest,
+			user,
+			donation: donation ? { ...donation, resident, bookings } : null,
+		} as FullTransaction;
 	}
 
 	async getAvailableItems(

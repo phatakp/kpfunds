@@ -75,8 +75,6 @@ export const TxnFormProvider = ({
 		} as TxnFormValues,
 	});
 
-	console.log(txnFormOptions.defaultValues.amount);
-
 	const { mutate: newTxn } = useCreateTxn();
 	const { mutate: updateTxn } = useUpdateTxn();
 

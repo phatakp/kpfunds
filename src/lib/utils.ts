@@ -275,34 +275,23 @@ export function maptoUpdateTxn(
 	txn: DBTxn,
 	data: z4.infer<typeof TxnFormSchema> & { loggedBy: string },
 ) {
-	const {
-		amount,
-		date: dt_str,
-		description,
-		userId,
-		loggedBy,
-		isCashTxn,
-		isSelfFunded,
-		remarks,
-	} = data;
-
 	return {
 		id: txn.id,
-		userId,
-		date: new Date(dt_str),
-		isCashTxn,
-		isSelfFunded,
-		loggedBy,
-		remarks: remarks ?? null,
+		userId: txn.txnType === TXN_TYPE.TRANSFER ? txn.userId : data.userId,
+		date: new Date(data.date),
+		isCashTxn: data.isCashTxn,
+		isSelfFunded: data.isSelfFunded,
+		loggedBy: data.loggedBy,
+		remarks: data.remarks ?? null,
 
 		amountPaise:
 			txn.amountPaise < 0
-				? normalizeMoney(amount, true, true)
-				: normalizeMoney(amount, true),
+				? normalizeMoney(data.amount, true, true)
+				: normalizeMoney(data.amount, true),
 		description:
 			txn.txnType === TXN_TYPE.TRANSFER
 				? txn.description
-				: (description ?? null),
+				: (data.description ?? null),
 	};
 }
 
