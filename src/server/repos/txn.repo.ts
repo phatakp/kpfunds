@@ -12,6 +12,7 @@ import {
 	isNull,
 	like,
 	lt,
+	lte,
 	not,
 	or,
 	type SQL,
@@ -50,7 +51,7 @@ import { ConfigRepo } from "./config.repo";
 export class TxnRepo {
 	toUserTxns = alias(transactions, "to_user_txns");
 
-	buildLedgerCte(tx: DbConnection) {
+	buildLedgerCte(tx: DbConnection, asOfDate?: Date) {
 		const txns = tx
 			.select({
 				userId: users.id,
@@ -70,7 +71,12 @@ export class TxnRepo {
 			.leftJoin(donations, eq(donations.txnId, transactions.id))
 			.leftJoin(residents, eq(donations.residentId, residents.id))
 			.leftJoin(flats, eq(residents.flatId, flats.id))
-			.where(eq(transactions.isSelfFunded, false))
+			.where(
+				and(
+					eq(transactions.isSelfFunded, false),
+					asOfDate ? lte(transactions.date, asOfDate) : undefined,
+				),
+			)
 			.groupBy(
 				users.id,
 				users.name,
@@ -123,7 +129,9 @@ export class TxnRepo {
 				.where(
 					and(
 						eq(donationItems.committee, data.committee),
-						eq(donationItems.year, data.year),
+						data.committee === COMMITTEE.CULTURAL
+							? eq(donationItems.year, data.year)
+							: undefined,
 					),
 				)
 				.groupBy(donationItemBookings.donationId),
@@ -174,8 +182,11 @@ export class TxnRepo {
 			.having((s) => not(eq(s.totalBalance, 0)));
 	}
 
-	async memberTotals(tx: DbConnection, data: Pick<DBTxn, "committee">) {
-		const ledger = this.buildLedgerCte(tx);
+	async memberTotals(
+		tx: DbConnection,
+		data: Pick<DBTxn, "committee"> & { asOfDate?: Date },
+	) {
+		const ledger = this.buildLedgerCte(tx, data.asOfDate);
 		return await tx
 			.with(ledger)
 			.select({
@@ -244,8 +255,15 @@ export class TxnRepo {
 				filters.committee
 					? eq(transactions.committee, filters.committee)
 					: undefined,
-				filters.year ? eq(transactions.year, filters.year) : undefined,
+				filters.year &&
+					(filters.committee === COMMITTEE.CULTURAL ||
+						filters.txnType === TXN_TYPE.DONATION)
+					? eq(transactions.year, filters.year)
+					: undefined,
 				filters.txnType ? eq(transactions.txnType, filters.txnType) : undefined,
+				filters.date
+					? eq(transactions.date, new Date(filters.date))
+					: undefined,
 				filters.building && filters.txnType === TXN_TYPE.DONATION
 					? eq(flats.building, filters.building)
 					: undefined,
@@ -504,6 +522,7 @@ export class TxnRepo {
 						data.amountPaise,
 					),
 		);
+
 		const qty =
 			data.committee === COMMITTEE.CULTURAL
 				? sql<number>`${donationItems.bookedQty}+${data.quantity}`
@@ -514,11 +533,38 @@ export class TxnRepo {
 				: sql<number>`${donationItems.bookedAmtPaise}+${data.amountPaise}`;
 		const isAvailable =
 			data.committee === COMMITTEE.CULTURAL
-				? sql<boolean>`(${donationItems.quantity}>${qty}`
+				? sql<boolean>`${donationItems.quantity}>${qty}`
 				: sql<boolean>`${donationItems.amountPaise}>${amt}`;
 		return await tx
 			.update(donationItems)
 			.set({ bookedQty: qty, bookedAmtPaise: amt, isAvailable })
+			.where(whereClause)
+			.returning()
+			.get();
+	}
+
+	async updateItem(
+		tx: DbConnection,
+		data: Pick<DBDonationItem, "id" | "committee" | "amountPaise" | "quantity">,
+	) {
+		const whereClause = and(
+			eq(donationItems.id, data.id),
+			data.committee === COMMITTEE.CULTURAL
+				? gte(sql`${donationItems.quantity}`, data.quantity)
+				: gte(sql`${donationItems.amountPaise}`, data.amountPaise),
+		);
+
+		const isAvailable =
+			data.committee === COMMITTEE.CULTURAL
+				? sql<boolean>`${donationItems.quantity}>${data.quantity}`
+				: sql<boolean>`${donationItems.amountPaise}>${data.amountPaise}`;
+		return await tx
+			.update(donationItems)
+			.set({
+				bookedQty: data.quantity,
+				bookedAmtPaise: data.amountPaise,
+				isAvailable,
+			})
 			.where(whereClause)
 			.returning()
 			.get();
@@ -592,5 +638,12 @@ export class TxnRepo {
 			.where(eq(donations.txnId, txnId))
 			.returning()
 			.get();
+	}
+
+	async deleteBookings(tx: DbConnection, txnId: string) {
+		await tx
+			.delete(donationItemBookings)
+			.where(eq(donationItemBookings.donationId, txnId));
+		return true;
 	}
 }

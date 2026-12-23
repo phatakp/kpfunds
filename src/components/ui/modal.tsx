@@ -71,7 +71,7 @@ export function Modal({
 				<DialogTrigger className={cn(btnClass)}>{children}</DialogTrigger>
 				<DialogContent
 					className={cn(
-						"w-full p-0 max-w-[calc(100%-2rem)] mr-4 min-w-0",
+						"w-full p-0 max-w-[calc(100%-2rem)] overflow-hidden",
 						contentClass,
 					)}
 					closeBtnClass={closeBtnClass}
@@ -90,7 +90,7 @@ export function Modal({
 						</DialogDescription>
 					</DialogHeader>
 					<ScrollArea className="h-full max-h-[70vh] my-auto">
-						<div className="p-4">{content}</div>
+						<div className="">{content}</div>
 					</ScrollArea>
 				</DialogContent>
 			</Dialog>

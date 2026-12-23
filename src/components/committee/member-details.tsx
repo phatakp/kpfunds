@@ -1,25 +1,17 @@
+import { format } from "date-fns";
 import { useState } from "react";
 import { Amount } from "#/components/shared/amount";
 import { Badge } from "#/components/ui/badge";
 import { cn, normalizeMoney } from "#/lib/utils";
-import { Route } from "#/routes/__root";
 import type { UserBalance } from "#/types/txns";
+import { YearSelect } from "@/components/shared/year-select";
 import {
 	Card,
 	CardAction,
 	CardContent,
-	CardDescription,
 	CardHeader,
 	CardTitle,
-} from "../ui/card";
-import {
-	Select,
-	SelectContent,
-	SelectGroup,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "../ui/select";
+} from "@/components/ui/card";
 
 type Props = {
 	user: {
@@ -30,17 +22,14 @@ type Props = {
 		total: number;
 	};
 	year: number;
+	asOfDate?: string;
 };
 
-export function MemberDetails({ user, year: initYear }: Props) {
-	const { config } = Route.useRouteContext();
+export function MemberDetails({ user, year: initYear, asOfDate }: Props) {
 	const [year, setYear] = useState(initYear);
-	const years = Array.from({ length: 5 }, (_, i) => config.activeYear - i)
-		.filter((y) => y >= 2025)
-		.map((c) => ({ label: c.toString(), value: c.toString() }));
 
 	const currYear = user.items
-		?.filter((t) => t.year === year)
+		?.filter((t) => (asOfDate ? t : t.year === year))
 		.sort((a, b) => (a.txnType > b.txnType ? 1 : -1));
 	const otherYear = user.items?.filter((t) => t.year !== year);
 	const currYearBalance = currYear?.reduce((acc, b) => acc + b.totalBalance, 0);
@@ -61,40 +50,28 @@ export function MemberDetails({ user, year: initYear }: Props) {
 				<CardAction>
 					<Badge>{user.flat}</Badge>
 				</CardAction>
-
-				<CardDescription className="flex items-center gap-2">
-					<span className="text-sm dark:text-muted-foreground text-foreground">
-						Year
-					</span>
-
-					<Select
-						value={year.toString()}
-						onValueChange={(v) => setYear(Number(v))}
-					>
-						<SelectTrigger className="w-fit">
-							<SelectValue placeholder="Year" />
-						</SelectTrigger>
-						<SelectContent>
-							<SelectGroup>
-								{years.map((y) => (
-									<SelectItem key={y.value} value={y.value}>
-										{y.label}
-									</SelectItem>
-								))}
-							</SelectGroup>
-						</SelectContent>
-					</Select>
-				</CardDescription>
 			</CardHeader>
 
 			<CardContent className="p-0">
+				<div className="flex flex-col gap-2 p-4 mb-4">
+					{asOfDate ? (
+						<div className="text-sm">
+							Showing balances as of date:{" "}
+							<strong className="pl-4">
+								{format(new Date(asOfDate), "PP")}
+							</strong>
+						</div>
+					) : (
+						<YearSelect year={year} setYear={setYear} />
+					)}
+				</div>
 				<div className="flex flex-col gap-2">
 					{currYear?.map((t) => (
 						<div
 							className="flex items-center justify-between px-4"
 							key={`${t.txnType}-${t.donationType}`}
 						>
-							<span className="text-sm dark:text-muted-foreground capitalize ">{`${year} ${t.donationType ?? t.committee} ${t.txnType}s`}</span>
+							<span className="text-sm dark:text-muted-foreground capitalize ">{`${asOfDate ? "" : year} ${t.donationType ?? t.committee} ${t.txnType}s`}</span>
 							<Amount
 								amount={Math.abs(normalizeMoney(t.totalBalance))}
 								className={cn(
@@ -106,30 +83,33 @@ export function MemberDetails({ user, year: initYear }: Props) {
 						</div>
 					))}
 
-					<div className="flex items-center justify-between bg-muted px-4 py-2">
-						<span className="text-sm text-muted-foreground capitalize">
-							{`${year} Balance`}
-						</span>
-						<Amount
-							amount={normalizeMoney(currYearBalance ?? 0)}
-							className="text-base text-muted-foreground"
-							iconClass="text-muted-foreground size-3"
-						/>
-					</div>
-
-					{otherYearBalance.map((t) => (
-						<div
-							className="flex items-center justify-between px-4"
-							key={`${t.year}`}
-						>
-							<span className="text-sm capitalize">{`${t.year} Balance`}</span>
+					{!asOfDate && (
+						<div className="flex items-center justify-between bg-muted px-4 py-2">
+							<span className="text-sm text-muted-foreground capitalize">
+								{`${year} Balance`}
+							</span>
 							<Amount
-								amount={normalizeMoney(t.totalBalance)}
-								className="text-base"
-								iconClass="size-3"
+								amount={normalizeMoney(currYearBalance ?? 0)}
+								className="text-base text-muted-foreground"
+								iconClass="text-muted-foreground size-3"
 							/>
 						</div>
-					))}
+					)}
+
+					{!asOfDate &&
+						otherYearBalance.map((t) => (
+							<div
+								className="flex items-center justify-between px-4"
+								key={`${t.year}`}
+							>
+								<span className="text-sm capitalize">{`${t.year} Balance`}</span>
+								<Amount
+									amount={normalizeMoney(t.totalBalance)}
+									className="text-base"
+									iconClass="size-3"
+								/>
+							</div>
+						))}
 
 					<div className="flex items-center justify-between bg-primary px-4 py-2">
 						<span className="font-bold text-primary-foreground capitalize">

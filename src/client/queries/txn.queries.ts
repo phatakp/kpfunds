@@ -17,8 +17,8 @@ export const TXN_KEYS = {
 	all: ["txns"] as const,
 	committeeTotals: (committee: Committee) =>
 		["txns", "committee-totals", committee] as const,
-	memberTotals: (committee: Committee) =>
-		["txns", "member-totals", committee] as const,
+	memberTotals: (committee: Committee, asOfDate?: Date) =>
+		["txns", "member-totals", committee, asOfDate] as const,
 	buildingTotals: (committee: Committee) =>
 		["txns", "building-totals", committee] as const,
 	filtered: (filters: z4.infer<typeof TxnFilterSchema>) =>
@@ -30,6 +30,7 @@ export const TXN_KEYS = {
 			filters.building,
 			filters.donationType,
 			filters.donationItemId,
+			filters.date,
 			filters.mine,
 			filters.page,
 			filters.query,
@@ -52,10 +53,11 @@ export const committeeTotalOptions = (committee: Committee) =>
 		queryFn: async () => await getCommitteeTotal({ data: { committee } }),
 	});
 
-export const memberTotalOptions = (committee: Committee) =>
+export const memberTotalOptions = (committee: Committee, asOfDate?: Date) =>
 	queryOptions({
-		queryKey: TXN_KEYS.memberTotals(committee),
-		queryFn: async () => await getMemberTotal({ data: { committee } }),
+		queryKey: TXN_KEYS.memberTotals(committee, asOfDate),
+		queryFn: async () =>
+			await getMemberTotal({ data: { committee, asOfDate } }),
 	});
 
 export const buildingTotalOptions = (committee: Committee) =>

@@ -18,6 +18,8 @@ export function TxnFilters({ className }: Props) {
 	const committee = useSelector(form.store, (state) => state.values.committee);
 	const isDonation = txnType === TXN_TYPE.DONATION;
 
+	// console.log(form.state.values);
+
 	const { data: memberOptions = [], isLoading } =
 		useGetMemberOptions(committee);
 
@@ -27,7 +29,7 @@ export function TxnFilters({ className }: Props) {
 	return (
 		<div
 			className={cn(
-				"flex flex-col gap-4 p-4 bg-secondary transition-all duration-500 ease-in-out rounded-none",
+				"flex flex-col gap-4 p-4 bg-[url('https://images.unsplash.com/photo-1714636608872-048fc9231892?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D')] dark:bg-[url('https://images.unsplash.com/photo-1578662996442-48f60103fc96?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D')] transition-all duration-500 ease-in-out rounded-none",
 				className,
 			)}
 		>
@@ -40,16 +42,33 @@ export function TxnFilters({ className }: Props) {
 					"flex gap-0.5 md:gap-2 w-full flex-wrap md:flex-flex-nowrap md:w-fit",
 				)}
 			>
-				<div className="w-fit">
-					<form.AppField name={"year"}>
-						{(field) => (
-							<field.FilterInput label="Year" options={years} hideClear />
-						)}
-					</form.AppField>
-				</div>
+				{(committee === COMMITTEE.CULTURAL ||
+					txnType === TXN_TYPE.DONATION) && (
+					<div className="w-fit">
+						<form.AppField
+							name={"year"}
+							listeners={{
+								onChange: () => {
+									form.setFieldValue("page", 1);
+								},
+							}}
+						>
+							{(field) => (
+								<field.FilterInput label="Year" options={years} hideClear />
+							)}
+						</form.AppField>
+					</div>
+				)}
 
 				<div className={cn("w-fit")}>
-					<form.AppField name={"txnType"}>
+					<form.AppField
+						name={"txnType"}
+						listeners={{
+							onChange: () => {
+								form.setFieldValue("page", 1);
+							},
+						}}
+					>
 						{(field) => (
 							<field.FilterInput
 								label="TxnType"
@@ -61,7 +80,14 @@ export function TxnFilters({ className }: Props) {
 
 				{isDonation && (
 					<div className={cn("w-fit")}>
-						<form.AppField name={"building"}>
+						<form.AppField
+							name={"building"}
+							listeners={{
+								onChange: () => {
+									form.setFieldValue("page", 1);
+								},
+							}}
+						>
 							{(field) => (
 								<field.FilterInput
 									label="Building"
@@ -73,7 +99,15 @@ export function TxnFilters({ className }: Props) {
 				)}
 
 				<div className={cn("w-fit")}>
-					<form.AppField name={"userId"}>
+					<form.AppField
+						name={"userId"}
+						listeners={{
+							onChange: ({ value }) => {
+								form.setFieldValue("page", 1);
+								if (value) form.setFieldValue("mine", false);
+							},
+						}}
+					>
 						{(field) => (
 							<field.FilterInput
 								label="User"
@@ -83,13 +117,29 @@ export function TxnFilters({ className }: Props) {
 						)}
 					</form.AppField>
 				</div>
+
+				<div className={cn("w-fit")}>
+					<form.AppField
+						name={"date"}
+						listeners={{
+							onChange: () => {
+								form.setFieldValue("page", 1);
+							},
+						}}
+					>
+						{(field) => <field.FilterInput label="Date" isDate options={[]} />}
+					</form.AppField>
+				</div>
 			</div>
 
 			<div className="flex flex-col gap-2">
 				<form.AppField
 					name={"mine"}
 					listeners={{
-						onChange: () => form.setFieldValue("userId", undefined),
+						onChange: ({ value }) => {
+							form.setFieldValue("page", 1);
+							if (value) form.setFieldValue("userId", undefined);
+						},
 					}}
 				>
 					{(field) => (

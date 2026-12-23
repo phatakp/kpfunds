@@ -19,9 +19,17 @@ type Props = {
 	isMember: boolean;
 	committee: Committee;
 	year: number;
+	asOfDate?: string;
 };
 
-export function MemberItem({ idx, user, isMember, committee, year }: Props) {
+export function MemberItem({
+	idx,
+	user,
+	isMember,
+	committee,
+	year,
+	asOfDate,
+}: Props) {
 	if (isMember)
 		return (
 			<Button
@@ -29,7 +37,9 @@ export function MemberItem({ idx, user, isMember, committee, year }: Props) {
 				asModal
 				className={"w-full justify-between py-6 rounded-none"}
 				modalTitle={`${committee} Balance Summary`}
-				modalContent={<MemberDetails user={user} year={year} />}
+				modalContent={
+					<MemberDetails user={user} year={year} asOfDate={asOfDate} />
+				}
 				modalContentClass="px-0 w-full max-w-full"
 			>
 				<div className="flex items-center gap-4">

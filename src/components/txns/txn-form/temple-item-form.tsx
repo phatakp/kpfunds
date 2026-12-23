@@ -27,6 +27,10 @@ export function TempleItemForm({ isEditing, isDeleting }: Props) {
 									key={b.id}
 									className="grid grid-cols-12 items-center gap-4 py-2 border-b -mt-6"
 								>
+									<div className="col-span-12 font-semibold border-b-2">
+										Items
+									</div>
+
 									<div className="col-span-2 md:col-span-1">
 										<BookingDeleteBtn
 											idx={i}

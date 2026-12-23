@@ -1,3 +1,4 @@
+import { useSelector } from "@tanstack/react-form";
 import { Minus, Plus } from "lucide-react";
 import { useEffect } from "react";
 import {
@@ -19,17 +20,23 @@ type Props = {
 	idx: number;
 	isEditing: boolean;
 };
-export function BookingAmt({ idx, isEditing }: Props) {
+export function BookingAmt({ idx }: Props) {
 	const options = useTxnFormContext();
 	const form = useTypedAppFormContext({ ...options });
 	const field = useFieldContext<BookingRequest[]>();
 	const setAmtCart = useCart((state) => state.setAmtCart);
 	const deleteFromCart = useCart((state) => state.deleteFromCart);
 	const total = useCartTotal();
+	const bookings = useSelector(
+		form.store,
+		(state) => state.values.donation.bookings,
+	);
+	const bookingsTotal = bookings.reduce((acc, b) => acc + b.amount, 0);
 
 	useEffect(() => {
-		form.setFieldValue("amount", total);
-	}, [total, form.setFieldValue]);
+		if (total) form.setFieldValue("amount", total);
+		else form.setFieldValue("amount", bookingsTotal);
+	}, [total, bookingsTotal, form.setFieldValue]);
 
 	return (
 		<form.AppField name={`donation.bookings[${idx}].amount`}>
@@ -60,7 +67,7 @@ export function BookingAmt({ idx, isEditing }: Props) {
 								variant={"ghost"}
 								size={"icon-xs"}
 								onClick={handleMinusClick}
-								disabled={isEditing || subField.state.value <= 0}
+								disabled={subField.state.value <= 0}
 							>
 								<Minus className="size-3.5" />
 							</InputGroupButton>
@@ -68,14 +75,16 @@ export function BookingAmt({ idx, isEditing }: Props) {
 						<InputGroupInput
 							className="w-fit text-center text-xs border-none text-secondary-foreground shrink-0"
 							value={subField.state.value.toFixed(0)}
-							readOnly
+							onChange={(e) => subField.handleChange(+e.target.value)}
+							onBlur={subField.handleBlur}
+							onFocus={(e) => e.target.select()}
 						/>
 						<InputGroupAddon align={"inline-end"}>
 							<InputGroupButton
 								variant={"ghost"}
 								size={"icon-xs"}
 								onClick={handlePlusClick}
-								disabled={isEditing || subField.state.value >= availableAmt}
+								disabled={subField.state.value >= availableAmt}
 							>
 								<Plus className="size-4" />
 							</InputGroupButton>

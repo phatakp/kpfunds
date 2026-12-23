@@ -10,12 +10,12 @@ import { PaginationBar } from "@/components/shared/pagination-bar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useTypedAppFormContext } from "@/components/ui/form/hooks";
+import { TxnItemLoader } from "../shared/loaders/txn-item-loader";
 import { useTxnFilterFormContext } from "./filters/txn-filter-context";
 import { TxnFilters } from "./filters/txn-filters";
 import { ListColumn } from "./list-column";
 import { TxnForm } from "./txn-form";
 import { TxnFormProvider } from "./txn-form/txn-form-context";
-import { TxnItemLoader } from "./txn-item-loader";
 import { TxnListItem } from "./txn-list-item";
 
 export function TxnList() {
@@ -47,7 +47,7 @@ export function TxnList() {
 
 	return (
 		<Card className="flex flex-col w-full p-0">
-			<CardHeader className="grid grid-cols-12 gap-1 items-center bg-primary text-primary-foreground p-4 pb-2 font-semibold rounded-t-lg">
+			<CardHeader className="grid grid-cols-12 gap-1 items-center inverted text-primary-foreground p-4 pb-2 font-semibold rounded-t-lg">
 				<ListColumn size="sm" className="col-span-2">
 					<Button
 						variant={"ghost"}
@@ -97,13 +97,6 @@ export function TxnList() {
 							className={cn(show ? "h-full opacity-100" : "h-0 opacity-0")}
 						/>
 
-						<PaginationBar
-							meta={meta}
-							setPage={setPage}
-							nextPage={nextPage}
-							prevPage={prevPage}
-						/>
-
 						{txnPage?.items.map((txn, i) => (
 							<Button
 								asModal
@@ -121,18 +114,20 @@ export function TxnList() {
 										txn={txn}
 										userId={auth.userId as string}
 									>
-										<TxnForm
-											committee={txn.committee}
-											year={txn.year}
-											type={txn.txnType}
-											txn={txn}
-										/>
+										<TxnForm />
 									</TxnFormProvider>
 								}
 							>
 								<TxnListItem txn={txn} />
 							</Button>
 						))}
+
+						<PaginationBar
+							meta={meta}
+							setPage={setPage}
+							nextPage={nextPage}
+							prevPage={prevPage}
+						/>
 
 						{meta?.total === 0 ? (
 							<div className="text-lg font-bold w-full p-4">
@@ -144,7 +139,7 @@ export function TxnList() {
 									<div className="font-semibold flex flex-col md:flex-row md:items-center md:gap-2">
 										<span>Total Amount</span>
 										<span className="text-sm text-muted-foreground">
-											(with filters)
+											({meta.total} txns)
 										</span>
 									</div>
 								</div>

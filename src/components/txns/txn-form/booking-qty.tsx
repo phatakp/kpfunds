@@ -1,3 +1,4 @@
+import { useSelector } from "@tanstack/react-form";
 import { Minus, Plus } from "lucide-react";
 import { useEffect } from "react";
 import {
@@ -26,10 +27,16 @@ export function BookingQty({ idx, isEditing }: Props) {
 	const setQtyCart = useCart((state) => state.setQtyCart);
 	const deleteFromCart = useCart((state) => state.deleteFromCart);
 	const total = useCartTotal();
+	const bookings = useSelector(
+		form.store,
+		(state) => state.values.donation.bookings,
+	);
+	const bookingsTotal = bookings.reduce((acc, b) => acc + b.amount, 0);
 
 	useEffect(() => {
-		form.setFieldValue("amount", total);
-	}, [total, form.setFieldValue]);
+		if (total) form.setFieldValue("amount", total);
+		else form.setFieldValue("amount", bookingsTotal);
+	}, [total, bookingsTotal, form.setFieldValue]);
 
 	return (
 		<form.AppField name={`donation.bookings[${idx}].quantity`}>

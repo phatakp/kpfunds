@@ -27,7 +27,10 @@ export class TxnService {
 		return this._repo.committeeTotals(tx, data);
 	}
 
-	async getMemberTotals(tx: DbConnection, data: Pick<DBTxn, "committee">) {
+	async getMemberTotals(
+		tx: DbConnection,
+		data: Pick<DBTxn, "committee"> & { asOfDate?: Date },
+	) {
 		return this._repo.memberTotals(tx, data);
 	}
 
@@ -113,13 +116,13 @@ export class TxnService {
 						transferKey = crypto.randomUUID();
 						await this._repo.insertTxn(
 							t,
-							maptoTxn(data, toUser, transferKey, now, true),
+							maptoTxn(data, toUser, transferKey, now, false),
 						);
 					}
 
 					const txn = await this._repo.insertTxn(
 						t,
-						maptoTxn(data, user, transferKey, now),
+						maptoTxn(data, user, transferKey, now, true),
 					);
 					if (txn.txnType === TXN_TYPE.DONATION) {
 						const donation = await this._repo.insertDonation(
@@ -180,6 +183,7 @@ export class TxnService {
 				const txn = await this._repo.findById(tx, { id: data.id });
 				const isDonation = txn.txnType === TXN_TYPE.DONATION;
 				const isExternal = Boolean(txn.donation?.isExternal);
+				const isItemized = Boolean(data.donation?.isItemized);
 
 				const residentId = data.donation.residentId;
 				let resident: DBResident | null = null;
@@ -217,18 +221,44 @@ export class TxnService {
 					t,
 					maptoUpdateTxn(txn, data),
 				);
-				if (isDonation)
-					await this._repo.updateDonation(t, {
+				if (isDonation) {
+					const donation = await this._repo.updateDonation(t, {
 						txnId: txn.id,
 						isConfirmed: true,
 						residentId: resident?.id ?? null,
 					});
 
+					if (isItemized && txn.amountPaise !== data.amount) {
+						const bookings: DBBooking[] = [];
+						const resp: BookingWithItem[] = [];
+						for (const req of data.donation.bookings) {
+							const item = await this._repo.updateItem(t, mapToItem(req));
+							if (!item) throw new Error("Item not available anymore");
+							bookings.push(mapToBooking(txn.id, item.id, req));
+							resp.push(mapToBookingWithItem(item, req));
+						}
+						await this._repo.deleteBookings(t, txn.id);
+						await this._repo.insertBooking(t, bookings);
+						return {
+							...txn,
+							toUserId,
+							user,
+							donation: { ...donation, resident, bookings: resp },
+						} as FullTransaction;
+					}
+
+					return {
+						...updatedTxn,
+						toUserId,
+						user,
+						donation: { ...txn.donation, resident, residentId: resident?.id },
+					} as FullTransaction;
+				}
 				return {
 					...updatedTxn,
 					toUserId,
 					user,
-					donation: { ...txn.donation, resident, residentId: resident?.id },
+					donation: null,
 				} as FullTransaction;
 			});
 		} catch (err) {

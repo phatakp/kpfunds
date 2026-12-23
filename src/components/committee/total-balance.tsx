@@ -5,6 +5,7 @@ import { Amount } from "#/components/shared/amount";
 import { cn, normalizeMoney } from "#/lib/utils";
 import { Route } from "#/routes/__root";
 import type { Committee } from "#/types/enums";
+import { BalanceCardLoader } from "@/components/shared/loaders/balance-card-loader";
 import { TxnButton } from "@/components/txns/txn-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,7 +33,7 @@ export function TotalBalance({
 	hideDetails = false,
 }: Props) {
 	const { auth } = Route.useRouteContext();
-	const { data: totals = [] } = useCommitteeTotals(committee);
+	const { data: totals = [], isLoading } = useCommitteeTotals(committee);
 	const { mutate: becomeMember } = useJoinMember();
 	const currYear = totals
 		.filter((t) => t.year === year)
@@ -49,11 +50,13 @@ export function TotalBalance({
 		}))
 		.filter((t) => t.totalBalance !== 0);
 
+	if (isLoading) return <BalanceCardLoader />;
+
 	return (
-		<Card className={cn("w-full", !hideDetails && "inverted")}>
+		<Card className={cn("w-full card-bg", !hideDetails && "inverted")}>
 			<CardHeader>
 				<CardDescription
-					className={cn("title text-xl", !hideDetails && "text-background/70")}
+					className={cn("title text-lg sm:text-xl text-background/80")}
 				>
 					Current Committee Balance
 				</CardDescription>
@@ -61,8 +64,8 @@ export function TotalBalance({
 					<Amount
 						amount={normalizeMoney(total)}
 						containerClass="justify-start"
-						className={cn(!hideDetails ? "text-background" : "")}
-						iconClass={cn(!hideDetails ? "text-background/70" : "")}
+						className={cn("text-background")}
+						iconClass={cn("text-background/70")}
 						animate
 					/>
 				</CardTitle>

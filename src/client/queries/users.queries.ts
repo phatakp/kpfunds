@@ -24,12 +24,14 @@ export const allMemberOptions = (committee: Committee, userId?: string) =>
 		queryKey: USER_KEYS.members(committee),
 		queryFn: async () => {
 			return (await getAllMembers({ data: { committee } }))
+				.filter((m) => m.committee === committee)
 				.filter((m) => (userId ? m.userId !== userId : m))
 				.filter((m) => !m.user.name.toLowerCase().includes("unknown"))
 				.map((m) => ({
 					label: `${m.user.name} (${m.user.flatId})`,
 					value: m.userId,
-				}));
+				}))
+				.sort((a, b) => (a.label > b.label ? 1 : -1));
 		},
 	});
 

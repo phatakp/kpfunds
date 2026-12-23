@@ -67,7 +67,7 @@ function Button({
 		return (
 			<Modal
 				headerClass={cn(
-					"bg-linear-to-br from-primary via-primary/60 to-primary/30 p-4 text-primary-foreground rounded-t-lg text-xl",
+					"card-bg p-4 text-primary-foreground rounded-t-lg text-xl overflow-hidden",
 				)}
 				closeBtnClass="text-primary-foreground hover:text-accent"
 				btnClass={cn(

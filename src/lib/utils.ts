@@ -3,12 +3,7 @@ import type { ClassValue } from "clsx";
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import z4 from "zod/v4";
-import {
-	committeeMemberRelations,
-	type DBDonationItem,
-	type DBResident,
-	type DBTxn,
-} from "#/db/schema";
+import type { DBDonationItem, DBResident, DBTxn } from "#/db/schema";
 import type { TxnFormSchema } from "#/integrations/zod/txn.schema";
 import type { SelectOption } from "#/types/common";
 import type { Committee } from "#/types/enums";
@@ -70,7 +65,7 @@ export function amountShortener(val: number) {
 }
 
 export const capitalize = (s: string) => {
-	if (s.length === 0) return s;
+	if (!s || s?.length === 0) return s;
 	return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
 };
 
@@ -223,7 +218,10 @@ export function maptoTxn(
 
 	return {
 		...input,
-		userId: to ? (toUserId as string) : input.userId,
+		userId:
+			to && input.txnType === TXN_TYPE.TRANSFER
+				? (toUserId as string)
+				: input.userId,
 		date: new Date(dt_str),
 		transferKey,
 		amountPaise:
@@ -315,6 +313,7 @@ export function getTxnFilterDefaultValues(committee: Committee, year: number) {
 		mine: false as boolean,
 		donationType: false as boolean,
 		page: 1,
+		date: undefined,
 		txnType: undefined,
 		building: undefined,
 		userId: undefined,

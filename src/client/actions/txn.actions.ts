@@ -23,8 +23,8 @@ export function useCommitteeTotals(committee: Committee) {
 	return useQuery(committeeTotalOptions(committee));
 }
 
-export function useMemberTotals(committee: Committee) {
-	return useQuery(memberTotalOptions(committee));
+export function useMemberTotals(committee: Committee, asofDate?: Date) {
+	return useQuery(memberTotalOptions(committee, asofDate));
 }
 
 export function useBuildingTotals(committee: Committee) {
@@ -57,7 +57,7 @@ export function useCreateTxn() {
 			if (variables.data.donation.flatId)
 				queryClient.invalidateQueries({ queryKey: CONFIG_KEYS.residents() });
 			closeModal(modalId);
-			successToast(`${capitalize(data.txnType)} created successfully`);
+			successToast(`${capitalize(data.txnType)} added successfully`);
 		},
 	});
 }

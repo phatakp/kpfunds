@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { itemOptions } from "#/client/queries/txn.queries";
 import { NavigationForm } from "#/components/committee/navigation-form";
 import { Background } from "#/components/shared/background";
+import { TxnPageLoader } from "#/components/shared/loaders/txn-page-loader";
 import { ItemList } from "#/components/txns/item-list";
 import { CartBtn } from "#/components/txns/txn-form/cart-btn";
 import { COMMITTEE, DONATION_TYPE } from "#/lib/constants";
@@ -47,6 +48,7 @@ export const Route = createFileRoute("/$committee/$year/$donationType/")({
 			}),
 		);
 	},
+	pendingComponent: TxnPageLoader,
 	component: RouteComponent,
 });
 
@@ -55,28 +57,25 @@ function RouteComponent() {
 	const { isActiveMember } = Route.useRouteContext();
 
 	return (
-		<Background className="items-start w-full">
-			<div className="flex flex-col gap-6">
-				<div className="flex flex-col items-center justify-center md:flex-row md:justify-start gap-4 md:gap-8 px-4">
-					<h1 className="capitalize title text-2xl text-center text-balance">
-						{committee === COMMITTEE.CULTURAL ? donationType : "Temple Item"}{" "}
-						Donations {committee === COMMITTEE.CULTURAL ? year : ""}
-					</h1>
-				</div>
-
-				<div className="mx-auto md:mx-0">
-					{isActiveMember && committee === COMMITTEE.CULTURAL && (
-						<NavigationForm committee={committee} year={year} />
-					)}
-				</div>
-
-				<div className="flex flex-col w-full bg-background relative">
-					<CartBtn committee={committee} year={year} />
-					<div className={cn("w-full my-2")}>{/* <SearchInput /> */}</div>
-
-					<ItemList committee={committee} year={year} />
-				</div>
+		<div className="flex flex-col gap-6">
+			<div className="flex flex-col items-center justify-center md:flex-row md:justify-start gap-4 md:gap-8 px-4">
+				<h1 className="capitalize title text-2xl text-center text-balance">
+					{committee === COMMITTEE.CULTURAL ? donationType : "Temple Item"}{" "}
+					Donations {committee === COMMITTEE.CULTURAL ? year : ""}
+				</h1>
 			</div>
-		</Background>
+
+			<div className="mx-auto md:mx-0">
+				{isActiveMember && committee === COMMITTEE.CULTURAL && (
+					<NavigationForm committee={committee} year={year} />
+				)}
+			</div>
+
+			<div className="flex flex-col w-full bg-background relative">
+				<CartBtn committee={committee} year={year} />
+
+				<ItemList committee={committee} year={year} />
+			</div>
+		</div>
 	);
 }

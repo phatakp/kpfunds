@@ -15,7 +15,7 @@ export function Navbar() {
 	const { config, auth } = Route.useRouteContext();
 	const { data: culturalActive } = useIsMember(COMMITTEE.CULTURAL);
 	const { data: templeActive } = useIsMember(COMMITTEE.TEMPLE);
-	const isAdmin = auth.role === "ADMIN";
+	const isAdmin = auth?.role === "ADMIN";
 
 	const culturalLinks = getLinks(
 		COMMITTEE.CULTURAL,
@@ -31,11 +31,11 @@ export function Navbar() {
 	return (
 		<header
 			className={cn(
-				"sticky inset-x-0 top-0 z-99 px-4 items-center flex transition-colors duration-400 ease-in-out h-16",
-				"bg-background/80",
+				"sticky inset-x-0 top-0 z-99 px-4 items-center flex transition-colors duration-400 ease-in-out",
+				"mb-0",
 			)}
 		>
-			<nav className="flex items-center justify-between container w-full h-full py-4 md:py-2">
+			<nav className="flex items-center justify-between container w-full h-full py-4">
 				{/* <Link to={"/"} className="h-full relative ">
 					KP
 				</Link> */}
@@ -105,7 +105,7 @@ export function Navbar() {
 											to="/sign-in/$"
 											className={cn(buttonVariants({ size: "icon" }))}
 										>
-											<FingerprintIcon />
+											<FingerprintIcon className="size-6" />
 										</Link>
 									</div>
 								)}

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import z4 from "zod/v4";
 import {
 	ItemFilterSchema,
 	TxnFilterSchema,
@@ -28,7 +29,11 @@ export const getCommitteeTotal = createServerFn({ method: "GET" })
 
 export const getMemberTotal = createServerFn({ method: "GET" })
 	.middleware([baseMiddleware, withMetaLogger("/member/totals")])
-	.validator(TxnSchema.pick({ committee: true }))
+	.validator(
+		TxnSchema.pick({ committee: true }).extend({
+			asOfDate: z4.union([z4.undefined(), z4.date()]),
+		}),
+	)
 	.handler(async ({ context, data }) => {
 		try {
 			return await txnService.getMemberTotals(context.db, data);

@@ -5,6 +5,7 @@ import {
 	HeadContent,
 	ScriptOnce,
 	Scripts,
+	useLocation,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { Toaster } from "react-hot-toast";
@@ -12,6 +13,7 @@ import { PageTransition } from "#/components/animate-ui/components/page-transiti
 import { Navbar } from "#/components/navbar";
 import { getThemeServerFn } from "#/integrations/theme";
 import { ThemeProvider } from "#/integrations/theme/provider";
+import { cn } from "#/lib/utils";
 import { getLoggedInUser } from "#/server/functions/auth.fn";
 import { getConfigValues } from "#/server/functions/config.fn";
 import ClerkProvider from "@/integrations/clerk/provider";
@@ -67,6 +69,9 @@ const systemThemeScript = `
 
 function RootDocument({ children }: { children: React.ReactNode }) {
 	const { theme } = Route.useRouteContext();
+	const location = useLocation();
+	const isHome = location.pathname === "/";
+
 	return (
 		<html
 			lang="en"
@@ -81,9 +86,14 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 			<body>
 				<ThemeProvider defaultTheme={theme}>
 					<ClerkProvider>
-						<div className="relative w-full flex flex-col antialiased">
+						<div
+							className={cn(
+								"relative w-full flex flex-col antialiased min-h-screen bg-repeat-none bg-cover",
+								isHome ? "bg-home" : "bg-page",
+							)}
+						>
 							<Navbar />
-							<PageTransition effect="slide">
+							<PageTransition effect="slide" className="pt-0 mt-0">
 								<main className="w-full min-h-screen py-8 relative container">
 									{children}
 								</main>

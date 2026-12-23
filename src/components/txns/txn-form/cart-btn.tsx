@@ -40,11 +40,7 @@ export function CartBtn({ committee, year }: Props) {
 						type={TXN_TYPE.DONATION}
 						userId={auth.userId ?? ""}
 					>
-						<TxnForm
-							type={TXN_TYPE.DONATION}
-							committee={committee}
-							year={year}
-						/>
+						<TxnForm />
 					</TxnFormProvider>
 				}
 			>

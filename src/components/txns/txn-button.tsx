@@ -66,7 +66,7 @@ export function TxnButton({ variant = "default", committee, year }: Props) {
 									type={t}
 									userId={auth.userId as string}
 								>
-									<TxnForm type={t} committee={committee} year={year} />
+									<TxnForm />
 								</TxnFormProvider>
 							}
 						>

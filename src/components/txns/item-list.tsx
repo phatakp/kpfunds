@@ -5,9 +5,9 @@ import type { Committee } from "#/types/enums";
 import { Amount } from "@/components/shared/amount";
 import { PaginationBar } from "@/components/shared/pagination-bar";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { TxnItemLoader } from "../shared/loaders/txn-item-loader";
 import { ItemSearchInput } from "./filters/item-search-input";
 import { ItemListRow } from "./item-list-row";
-import { TxnItemLoader } from "./txn-item-loader";
 
 type Props = {
 	committee: Committee;

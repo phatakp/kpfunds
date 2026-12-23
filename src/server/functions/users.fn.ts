@@ -28,7 +28,7 @@ export const getAllUsers = createServerFn({
 export const getAllMembers = createServerFn({
 	method: "GET",
 })
-	.middleware([assertAuthMiddleware, withMetaLogger("/members")])
+	.middleware([baseMiddleware, withMetaLogger("/members")])
 	.validator(MemberSchema.pick({ committee: true }))
 	.handler(async ({ context, data }) => {
 		return await userService.getAllMembers(context.db, data);

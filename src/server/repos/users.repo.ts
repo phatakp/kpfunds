@@ -44,7 +44,7 @@ export class UserRepo {
 			where: (t) => eq(t.committee, data.committee),
 			columns: { createdAt: false, updatedAt: false },
 			with: { user: { columns: { name: true, flatId: true } } },
-			orderBy: (t) => asc(t.committee),
+			orderBy: (t) => asc(t.userId),
 		});
 		return members as MemberWithUser[];
 	}

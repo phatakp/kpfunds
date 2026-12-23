@@ -36,7 +36,7 @@ export const TxnFormProvider = ({
 			committee,
 			year,
 			amount: txn?.amountPaise
-				? normalizeMoney(txn.amountPaise, false, type === TXN_TYPE.EXPENSE)
+				? normalizeMoney(txn.amountPaise, false, type !== TXN_TYPE.DONATION)
 				: 0,
 			date: format(txn?.date ?? new Date(), "yyyy-MM-dd"),
 			description: txn?.description ?? "",
@@ -50,7 +50,7 @@ export const TxnFormProvider = ({
 				flatId: "",
 				residentId: txn?.donation?.resident?.id ?? "",
 				isExternal: Boolean(txn?.donation?.isExternal),
-				isItemized: Boolean(txn?.donation?.type) || Boolean(items),
+				isItemized: Boolean(txn?.donation?.type) || items.length > 0,
 				bookings: txn?.donation?.bookings
 					? txn.donation.bookings.map((b) => ({
 							id: b.id,
@@ -74,6 +74,8 @@ export const TxnFormProvider = ({
 			},
 		} as TxnFormValues,
 	});
+
+	console.log(txnFormOptions.defaultValues.amount);
 
 	const { mutate: newTxn } = useCreateTxn();
 	const { mutate: updateTxn } = useUpdateTxn();

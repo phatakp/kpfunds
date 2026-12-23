@@ -5,6 +5,7 @@ import {
 } from "#/client/queries/txn.queries";
 import { TotalBalance } from "#/components/committee/total-balance";
 import { Background } from "#/components/shared/background";
+import { TxnPageLoader } from "#/components/shared/loaders/txn-page-loader";
 import { NotAuthPage } from "#/components/shared/not-authorized-page";
 import { SearchInput } from "#/components/txns/filters/search-input";
 import { TxnFilterFormProvider } from "#/components/txns/filters/txn-filter-context";
@@ -47,6 +48,7 @@ export const Route = createFileRoute("/$committee/transactions")({
 			}),
 		);
 	},
+	pendingComponent: TxnPageLoader,
 	component: RouteComponent,
 });
 
@@ -56,39 +58,36 @@ function RouteComponent() {
 
 	if (!isActiveMember) return <NotAuthPage />;
 	return (
-		<Background className="items-start w-full">
-			<div className="flex flex-col gap-6">
-				<div className="flex flex-col items-center justify-center md:flex-row md:justify-start gap-4 md:gap-8 px-4">
-					<h1 className="capitalize title text-2xl">
-						{committee} Transactions
-					</h1>
-					<TxnButton
-						committee={committee}
-						year={config.activeYear}
-						size={"sm"}
-					/>
-				</div>
-
-				<div className="px-4">
-					<TotalBalance
-						committee={committee}
-						year={config.activeYear}
-						isMember={isMember}
-						isActiveMember={isActiveMember}
-						hideDetails
-					/>
-				</div>
-
-				<TxnFilterFormProvider committee={committee} year={config.activeYear}>
-					<div className="flex flex-col w-full bg-background">
-						<div className={cn("w-full my-2")}>
-							<SearchInput />
-						</div>
-
-						<TxnList />
-					</div>
-				</TxnFilterFormProvider>
+		<div className="flex flex-col gap-6">
+			<div className="flex flex-col items-center justify-center md:flex-row md:justify-start gap-4 md:gap-8 px-4">
+				<h1 className="capitalize title text-2xl">{committee} Transactions</h1>
+				<TxnButton
+					variant={"secondary"}
+					committee={committee}
+					year={config.activeYear}
+					size={"sm"}
+				/>
 			</div>
-		</Background>
+
+			<div className="px-4">
+				<TotalBalance
+					committee={committee}
+					year={config.activeYear}
+					isMember={isMember}
+					isActiveMember={isActiveMember}
+					hideDetails
+				/>
+			</div>
+
+			<TxnFilterFormProvider committee={committee} year={config.activeYear}>
+				<div className="flex flex-col w-full bg-background">
+					<div className={cn("w-full my-2")}>
+						<SearchInput />
+					</div>
+
+					<TxnList />
+				</div>
+			</TxnFilterFormProvider>
+		</div>
 	);
 }

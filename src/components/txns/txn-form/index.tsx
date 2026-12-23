@@ -9,35 +9,32 @@ import { COMMITTEE, TXN_TYPE } from "#/lib/constants";
 import { getDefaultBooking } from "#/lib/utils";
 import { Route } from "#/routes/__root";
 import { useCart } from "#/stores/cart";
-import type { Committee, TxnType } from "#/types/enums";
-import type { FullTransaction } from "#/types/txns";
 import { Button } from "@/components/ui/button";
 import { AnnadaanForm } from "./annadaan-form";
 import { DonorNameInput } from "./donor-name-input";
 import { TempleItemForm } from "./temple-item-form";
 import { useTxnFormContext } from "./txn-form-context";
 
-type Props = {
-	committee: Committee;
-	year: number;
-	type: TxnType;
-	txn?: FullTransaction;
-};
-export function TxnForm({ committee, year, type, txn }: Props) {
-	const { auth } = Route.useRouteContext();
-	const { modalId, closeModal } = useModal();
-	const isEditing = Boolean(txn?.id);
-	const isDonation = type === TXN_TYPE.DONATION;
-	const isExpense = type === TXN_TYPE.EXPENSE;
-	const isTransfer = type === TXN_TYPE.TRANSFER;
+export function TxnForm() {
 	const [isDeleting, setIsDeleting] = useState(false);
-
+	const { auth } = Route.useRouteContext();
 	const txnFormOptions = useTxnFormContext();
 	const form = useTypedAppFormContext({ ...txnFormOptions });
+	const { modalId, closeModal } = useModal();
+	const id = useSelector(form.store, (state) => state.values.id);
+	const committee = useSelector(form.store, (state) => state.values.committee);
+	const year = useSelector(form.store, (state) => state.values.year);
+	const txnType = useSelector(form.store, (state) => state.values.txnType);
 	const isItemized = useSelector(
 		form.store,
-		(state) => state.values.donation.isItemized,
+		(state) => !!state.values.donation.isItemized,
 	);
+
+	const isEditing = Boolean(id);
+	const isDonation = txnType === TXN_TYPE.DONATION;
+	const isExpense = txnType === TXN_TYPE.EXPENSE;
+	const isTransfer = txnType === TXN_TYPE.TRANSFER;
+
 	const { mutate: deleteTxn } = useDeleteTxn();
 	const clrCart = useCart((state) => state.clearCart);
 
@@ -54,7 +51,6 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 	};
 
 	// const resident = useSelector(form.store, (state) => state.errorMap);
-	// console.log(JSON.stringify(error, null, 4));
 
 	return (
 		<div className="flex flex-col gap-8">
@@ -63,7 +59,12 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 				className="capitalize text-base md:text-lg mx-auto py-2 w-full rounded-sm"
 			>
 				You are {isDeleting ? "Deleting" : isEditing ? "Editing" : "Adding"}{" "}
-				{txn?.donation?.type ?? committee} {type}
+				{isItemized
+					? committee === COMMITTEE.CULTURAL
+						? "Annadaan"
+						: "Temple Items"
+					: committee}{" "}
+				{txnType}
 			</Badge>
 
 			<form.AppForm>
@@ -101,8 +102,8 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 						</form.AppField>
 					)}
 
-					{isDonation && (
-						<div className="flex flex-col gap-3 sm:flex-row sm:gap-6">
+					<div className="flex flex-col gap-3 sm:flex-row sm:gap-6">
+						{isDonation && (
 							<form.AppField name={"donation.isExternal"}>
 								{(field) => (
 									<field.BooleanInput
@@ -113,17 +114,17 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 									/>
 								)}
 							</form.AppField>
+						)}
 
-							<form.AppField name={"isCashTxn"}>
-								{(field) => (
-									<field.BooleanInput
-										label="Is Cash Txn?"
-										disabled={isDeleting}
-									/>
-								)}
-							</form.AppField>
-						</div>
-					)}
+						<form.AppField name={"isCashTxn"}>
+							{(field) => (
+								<field.BooleanInput
+									label="Is Cash Txn?"
+									disabled={isDeleting}
+								/>
+							)}
+						</form.AppField>
+					</div>
 
 					<form.Subscribe
 						selector={(state) => ({
@@ -156,7 +157,7 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 								entity={"User"}
 								options={memberOptions}
 								isLoading={loading1}
-								disabled={isDeleting}
+								disabled={isDeleting || (isTransfer && isEditing)}
 							/>
 						)}
 					</form.AppField>
@@ -176,7 +177,7 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 											label={"Receiver"}
 											entity={"User"}
 											options={options}
-											disabled={isDeleting}
+											disabled={isDeleting || (isTransfer && isEditing)}
 										/>
 									)}
 								</form.AppField>
@@ -225,7 +226,7 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 						{({ isDirty }) => {
 							if (
 								(!isDirty || isItemized) &&
-								auth.role === "ADMIN" &&
+								auth?.role === "ADMIN" &&
 								isEditing &&
 								!isDeleting
 							)
@@ -241,12 +242,12 @@ export function TxnForm({ committee, year, type, txn }: Props) {
 								);
 						}}
 					</form.Subscribe>
-					{auth.role === "ADMIN" && isDeleting && (
+					{auth?.role === "ADMIN" && isDeleting && (
 						<Button
 							type="button"
 							variant="destructive"
 							size={"sm"}
-							onClick={() => deleteTxn({ data: { id: txn?.id as string } })}
+							onClick={() => deleteTxn({ data: { id } })}
 						>
 							Confirm Delete
 						</Button>

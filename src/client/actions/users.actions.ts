@@ -42,7 +42,6 @@ export function useCreateProfile() {
 					? [
 							{
 								...variables.data,
-								flatId: `${variables.data.building}-${variables.data.flat}`,
 								members: [],
 							},
 
