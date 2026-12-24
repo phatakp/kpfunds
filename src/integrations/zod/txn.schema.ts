@@ -49,6 +49,16 @@ export const BookingFormSchema = BookingSchema.pick({ id: true }).extend({
 	}),
 });
 
+export const DonationFormSchema = z4.object({
+	residentId: z4.preprocess(emptyToUndefined, z4.string().optional()),
+	flatId: z4.preprocess(emptyToUndefined, z4.string().optional()),
+	isExternal: z4.coerce.boolean<boolean>(),
+	isItemized: z4.coerce.boolean<boolean>(),
+	isAdditional: z4.coerce.boolean<boolean>(),
+	isConfirmed: z4.coerce.boolean<boolean>(),
+	bookings: z4.array(BookingFormSchema),
+});
+
 export const TxnFormSchema = TxnSchema.pick({
 	id: true,
 	committee: true,
@@ -64,13 +74,7 @@ export const TxnFormSchema = TxnSchema.pick({
 		description: z4.preprocess(emptyToUndefined, z4.string().optional()),
 		toUserId: z4.preprocess(emptyToUndefined, z4.string().optional()),
 		date: z4.string(),
-		donation: z4.object({
-			residentId: z4.preprocess(emptyToUndefined, z4.string().optional()),
-			flatId: z4.preprocess(emptyToUndefined, z4.string().optional()),
-			isExternal: z4.coerce.boolean<boolean>(),
-			isItemized: z4.coerce.boolean<boolean>(),
-			bookings: z4.array(BookingFormSchema),
-		}),
+		donation: DonationFormSchema,
 	})
 	.check((ctx) => {
 		if (ctx.value.amount <= 0) {

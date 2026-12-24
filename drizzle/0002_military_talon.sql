@@ -1,0 +1,1 @@
+ALTER TABLE `donations` ADD `is_additional` integer DEFAULT false NOT NULL;

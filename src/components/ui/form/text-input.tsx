@@ -10,6 +10,7 @@ import {
 	InputGroupInput,
 } from "@/components/ui/input-group";
 import { type FormBaseProps, FormInputBase } from "./base";
+import { DisabledInput } from "./disabled-input";
 import { useFieldContext } from "./hooks";
 
 type Props = FormBaseProps & {
@@ -19,7 +20,6 @@ type Props = FormBaseProps & {
 
 export const TextInput = ({
 	icon,
-
 	showClearButton = false,
 	...props
 }: Props) => {
@@ -30,6 +30,9 @@ export const TextInput = ({
 		onChange: _ignoredOnChange,
 		...cleanProps
 	} = props;
+
+	if (props.disabled)
+		return <DisabledInput label={props.label} value={field.state.value} />;
 
 	return (
 		<FormInputBase {...props}>

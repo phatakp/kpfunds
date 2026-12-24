@@ -8,9 +8,9 @@ import { useTypedAppFormContext } from "#/components/ui/form/hooks";
 import { useTxnFormContext } from "./txn-form-context";
 
 type Props = {
-	isDeleting: boolean;
+	isDisabled: boolean;
 };
-export function DonorNameInput({ isDeleting }: Props) {
+export function DonorNameInput({ isDisabled }: Props) {
 	const options = useTxnFormContext();
 	const form = useTypedAppFormContext({ ...options });
 
@@ -42,7 +42,7 @@ export function DonorNameInput({ isDeleting }: Props) {
 								entity="Resident (use flat no)"
 								options={residentOptions}
 								isLoading={isLoading}
-								disabled={isDeleting}
+								disabled={isDisabled}
 								isCreatable
 								isSearchable
 							/>
@@ -57,7 +57,7 @@ export function DonorNameInput({ isDeleting }: Props) {
 									entity="Flat"
 									options={flatOptions}
 									isLoading={loading0}
-									disabled={isDeleting}
+									disabled={isDisabled}
 									isSearchable
 								/>
 							)}

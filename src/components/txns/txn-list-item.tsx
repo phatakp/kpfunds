@@ -3,13 +3,14 @@ import {
 	Banknote,
 	BanknoteArrowDown,
 	BanknoteArrowUp,
-	ChevronRight,
+	ChevronDown,
 } from "lucide-react";
 import { DONATION_TYPE, TXN_TYPE } from "#/lib/constants";
 import { cn, normalizeMoney } from "#/lib/utils";
 import type { FullTransaction } from "#/types/txns";
 import { Amount } from "@/components/shared/amount";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ListColumn } from "./list-column";
 
 type Props = {
@@ -37,7 +38,7 @@ export function TxnListItem({ txn }: Props) {
 			</ListColumn>
 
 			<ListColumn size="sm">
-				<ChevronRight className="size-4 text-muted-foreground" />
+				<ChevronDown className="size-4 text-muted-foreground" />
 			</ListColumn>
 
 			{/* For Large Screens */}
@@ -68,32 +69,20 @@ export function TxnListItem({ txn }: Props) {
 	);
 }
 
-function TxnIcon({
-	txn,
-	className,
-}: {
-	txn: FullTransaction;
-	className?: string;
-}) {
+function TxnIcon({ txn }: { txn: FullTransaction; className?: string }) {
 	const isDonation = txn.txnType === TXN_TYPE.DONATION;
 	const isExpense = txn.txnType === TXN_TYPE.EXPENSE;
 	const isTransfer = txn.txnType === TXN_TYPE.TRANSFER;
 	return (
-		<div
-			className={cn(
-				"rounded-full size-9 p-0 flex items-center justify-center",
-				isDonation
-					? "bg-success text-success-foreground"
-					: isExpense
-						? "bg-destructive text-destructive-foreground"
-						: "bg-secondary text-secondary-foreground",
-				className,
-			)}
+		<Button
+			variant={isDonation ? "success" : isExpense ? "destructive" : "default"}
+			size={"icon"}
+			disabled
 		>
 			{isDonation && <BanknoteArrowUp className="size-6" />}
 			{isExpense && <BanknoteArrowDown className="size-6" />}
 			{isTransfer && <Banknote className="size-6" />}
-		</div>
+		</Button>
 	);
 }
 
@@ -196,7 +185,7 @@ function TxnAmount({
 							: "text-success",
 				)}
 			/>
-			<ChevronRight className="size-3.5 text-muted-foreground hidden md:flex" />
+			<ChevronDown className="size-3.5 text-muted-foreground hidden md:flex" />
 		</>
 	);
 }

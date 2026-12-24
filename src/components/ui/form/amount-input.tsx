@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/input-group";
 import { amountFormatter, cn } from "@/lib/utils";
 import { type FormBaseProps, FormInputBase } from "./base";
+import { DisabledInput } from "./disabled-input";
 import { useFieldContext } from "./hooks";
 
 type Props = FormBaseProps & {
@@ -58,6 +59,8 @@ export const AmountInput = ({
 			}
 		}
 	};
+	if (props.disabled)
+		return <DisabledInput label={props.label} value={displayValue} isAmount />;
 
 	return (
 		<FormInputBase {...props}>

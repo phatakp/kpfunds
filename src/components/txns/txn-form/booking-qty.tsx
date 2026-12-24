@@ -18,9 +18,9 @@ import { useTxnFormContext } from "./txn-form-context";
 
 type Props = {
 	idx: number;
-	isEditing: boolean;
+	isDisabled: boolean;
 };
-export function BookingQty({ idx, isEditing }: Props) {
+export function BookingQty({ idx, isDisabled }: Props) {
 	const options = useTxnFormContext();
 	const form = useTypedAppFormContext({ ...options });
 	const field = useFieldContext<BookingRequest[]>();
@@ -71,7 +71,7 @@ export function BookingQty({ idx, isEditing }: Props) {
 								variant={"ghost"}
 								size={"icon-xs"}
 								onClick={handleMinusClick}
-								disabled={isEditing || subField.state.value <= 0}
+								disabled={isDisabled || subField.state.value <= 0}
 							>
 								<Minus className="size-3.5" />
 							</InputGroupButton>
@@ -86,7 +86,7 @@ export function BookingQty({ idx, isEditing }: Props) {
 								variant={"ghost"}
 								size={"icon-xs"}
 								onClick={handlePlusClick}
-								disabled={isEditing || subField.state.value >= availableQty}
+								disabled={isDisabled || subField.state.value >= availableQty}
 							>
 								<Plus className="size-4" />
 							</InputGroupButton>

@@ -7,15 +7,21 @@ import { COMMITTEE } from "#/lib/constants";
 import { cn, getLinks } from "#/lib/utils";
 import { Route } from "#/routes/__root";
 import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ThemeSwitch } from "@/components/ui/theme-switch";
 import { NavLink } from "./link";
 
 export function Navbar() {
 	const location = useLocation();
 	const { config, auth } = Route.useRouteContext();
-	const { data: culturalActive } = useIsMember(COMMITTEE.CULTURAL);
-	const { data: templeActive } = useIsMember(COMMITTEE.TEMPLE);
+	const { data: culturalActive, isLoading: loading1 } = useIsMember(
+		COMMITTEE.CULTURAL,
+	);
+	const { data: templeActive, isLoading: loading2 } = useIsMember(
+		COMMITTEE.TEMPLE,
+	);
 	const isAdmin = auth?.role === "ADMIN";
+	const isLoading = loading1 || loading2;
 
 	const culturalLinks = getLinks(
 		COMMITTEE.CULTURAL,
@@ -58,6 +64,7 @@ export function Navbar() {
 						}
 						isDropdown={culturalLinks.length > 1}
 						dropdownLinks={culturalLinks}
+						isLoading={isLoading}
 					/>
 
 					<NavLink
@@ -69,32 +76,37 @@ export function Navbar() {
 						}
 						isDropdown={templeLinks.length > 1}
 						dropdownLinks={templeLinks}
+						isLoading={isLoading}
 					/>
 					<div className="flex items-center justify-end gap-4 md:gap-6 text-primary-foreground w-full">
 						<ThemeSwitch />
 
 						<Show when={"signed-in"}>
-							<UserButton
-								appearance={{
-									elements: {
-										userButtonPopoverActionButton:
-											"bg-primary text-primary-foreground",
-										userButtonPopoverCard: "bg-card",
-										userButtonPopoverMain: "bg-card text-card-foreground",
-									},
-								}}
-							>
-								<UserButton.MenuItems>
-									{isAdmin && (
-										<UserButton.Link
-											label="Admin"
-											labelIcon={<UserKeyIcon />}
-											href="/admin"
-										/>
-									)}
-									<UserButton.Action label="signOut" />
-								</UserButton.MenuItems>
-							</UserButton>
+							{isLoading ? (
+								<Skeleton className="size-10 rounded-full" />
+							) : (
+								<UserButton
+									appearance={{
+										elements: {
+											userButtonPopoverActionButton:
+												"bg-primary text-primary-foreground",
+											userButtonPopoverCard: "bg-card",
+											userButtonPopoverMain: "bg-card text-card-foreground",
+										},
+									}}
+								>
+									<UserButton.MenuItems>
+										{isAdmin && (
+											<UserButton.Link
+												label="Admin"
+												labelIcon={<UserKeyIcon />}
+												href="/admin"
+											/>
+										)}
+										<UserButton.Action label="signOut" />
+									</UserButton.MenuItems>
+								</UserButton>
+							)}
 						</Show>
 
 						<Show when={"signed-out"}>

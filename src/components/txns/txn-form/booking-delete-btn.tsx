@@ -10,10 +10,8 @@ import { useTxnFormContext } from "./txn-form-context";
 
 type Props = {
 	idx: number;
-	isEditing: boolean;
-	isDeleting: boolean;
 };
-export function BookingDeleteBtn({ idx, isEditing, isDeleting }: Props) {
+export function BookingDeleteBtn({ idx }: Props) {
 	const options = useTxnFormContext();
 	const form = useTypedAppFormContext({ ...options });
 	const field = useFieldContext<BookingRequest[]>();
@@ -25,7 +23,6 @@ export function BookingDeleteBtn({ idx, isEditing, isDeleting }: Props) {
 				<Button
 					variant={"destructive"}
 					size={"icon-sm"}
-					disabled={isEditing || isDeleting}
 					onClick={() => {
 						field.removeValue(idx);
 						deleteFromCart(subField.state.value);

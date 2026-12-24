@@ -175,6 +175,10 @@ export const donations = sqliteTable(
 			.$type<boolean>() // TS type safety
 			.notNull()
 			.default(false), // 0 = false, 1 = true
+		isAdditional: integer("is_additional", { mode: "boolean" })
+			.$type<boolean>() // TS type safety
+			.notNull()
+			.default(false), // 0 = false, 1 = true
 		residentId: text("resident_id").references(() => residents.id, {
 			onDelete: "cascade",
 		}),

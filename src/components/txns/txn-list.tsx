@@ -1,5 +1,14 @@
+import { Accordion } from "@animate-ui/react/primitives/radix-ui";
 import { useSelector } from "@tanstack/react-form";
-import { FunnelIcon, FunnelXIcon } from "lucide-react";
+import type { VariantProps } from "class-variance-authority";
+import {
+	CopyIcon,
+	EyeIcon,
+	FunnelIcon,
+	FunnelXIcon,
+	PenIcon,
+	Trash2Icon,
+} from "lucide-react";
 import { useState } from "react";
 import { useGetTransactions } from "#/client/actions/txn.actions";
 import { TXN_TYPE } from "#/lib/constants";
@@ -7,10 +16,11 @@ import { cn, normalizeMoney } from "#/lib/utils";
 import { Route } from "#/routes/__root";
 import { Amount } from "@/components/shared/amount";
 import { PaginationBar } from "@/components/shared/pagination-bar";
-import { Button } from "@/components/ui/button";
+import { Button, type buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useTypedAppFormContext } from "@/components/ui/form/hooks";
 import { TxnItemLoader } from "../shared/loaders/txn-item-loader";
+import { ButtonGroup } from "../ui/button-group";
 import { useTxnFilterFormContext } from "./filters/txn-filter-context";
 import { TxnFilters } from "./filters/txn-filters";
 import { ListColumn } from "./list-column";
@@ -24,6 +34,7 @@ export function TxnList() {
 	const options = useTxnFilterFormContext();
 	const form = useTypedAppFormContext({ ...options });
 	const formData = useSelector(form.store, (state) => ({ ...state.values }));
+	const isAdmin = auth.role === "ADMIN";
 
 	const {
 		data: txnPage = {
@@ -44,6 +55,18 @@ export function TxnList() {
 		form.setFieldValue("page", Math.min(meta.totalPages, formData.page + 1));
 	const prevPage = () =>
 		form.setFieldValue("page", Math.max(1, formData.page - 1));
+
+	const TXN_ACTIONS = [
+		{ action: "view", show: true, variant: "default", icon: <EyeIcon /> },
+		{ action: "copy", show: true, variant: "outline", icon: <CopyIcon /> },
+		{ action: "edit", show: true, variant: "success", icon: <PenIcon /> },
+		{
+			action: "delete",
+			show: isAdmin,
+			variant: "destructive",
+			icon: <Trash2Icon />,
+		},
+	].filter((a) => a.show);
 
 	return (
 		<Card className="flex flex-col w-full p-0">
@@ -98,28 +121,62 @@ export function TxnList() {
 						/>
 
 						{txnPage?.items.map((txn, i) => (
-							<Button
-								asModal
-								variant={i % 2 === 0 ? "outline" : "ghost"}
+							<div
 								key={txn.id}
-								className={cn(
-									"grid grid-cols-12 gap-1 items-center text-sm px-4 py-6 md:py-4 h-auto justify-start w-full text-left shadow-sm rounded-none",
-								)}
-								modalTitle={`Update ${txn.txnType}`}
-								modalContent={
-									<TxnFormProvider
-										committee={txn.committee}
-										year={txn.year}
-										type={txn.txnType}
-										txn={txn}
-										userId={auth.userId as string}
-									>
-										<TxnForm />
-									</TxnFormProvider>
-								}
+								className={cn("relative", "w-full shadow-sm rounded-none")}
 							>
-								<TxnListItem txn={txn} />
-							</Button>
+								<Accordion.Root type="single" collapsible>
+									<Accordion.Item value={txn.id}>
+										<Accordion.Trigger asChild>
+											<Button
+												variant={i % 2 === 0 ? "outline" : "ghost"}
+												size={"icon"}
+												className={cn(
+													"grid grid-cols-12 gap-1 items-center text-sm px-4 py-6 md:py-4 h-auto justify-start w-full text-left shadow-sm rounded-none",
+												)}
+											>
+												<TxnListItem txn={txn} />
+											</Button>
+										</Accordion.Trigger>
+										<Accordion.Content className="w-full bg-popover p-4 rounded-sm border">
+											<ButtonGroup>
+												{TXN_ACTIONS.map((a) => (
+													<Button
+														key={a.action}
+														variant={
+															a.variant as VariantProps<
+																typeof buttonVariants
+															>["variant"]
+														}
+														asModal
+														modalTitle={`${a.action === "copy" ? "Add" : a.action} ${txn.txnType} details`}
+														modalContent={
+															<TxnFormProvider
+																committee={txn.committee}
+																year={txn.year}
+																type={txn.txnType}
+																userId={auth.userId as string}
+																txn={txn}
+															>
+																<TxnForm
+																	isViewOnly={a.action === "view"}
+																	isEditing={a.action === "edit"}
+																	isDeleting={a.action === "delete"}
+																/>
+															</TxnFormProvider>
+														}
+													>
+														{a.icon}
+														<span className="capitalize hidden md:flex">
+															{a.action}
+														</span>
+													</Button>
+												))}
+											</ButtonGroup>
+										</Accordion.Content>
+									</Accordion.Item>
+								</Accordion.Root>
+							</div>
 						))}
 
 						<PaginationBar

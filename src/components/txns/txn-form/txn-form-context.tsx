@@ -50,6 +50,8 @@ export const TxnFormProvider = ({
 				flatId: "",
 				residentId: txn?.donation?.resident?.id ?? "",
 				isExternal: Boolean(txn?.donation?.isExternal),
+				isConfirmed: Boolean(txn?.donation?.isConfirmed),
+				isAdditional: Boolean(txn?.donation?.isAdditional),
 				isItemized: Boolean(txn?.donation?.type) || items.length > 0,
 				bookings: txn?.donation?.bookings
 					? txn.donation.bookings.map((b) => ({

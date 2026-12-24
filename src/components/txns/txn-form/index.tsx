@@ -1,12 +1,11 @@
 import { useSelector } from "@tanstack/react-form";
-import { useState } from "react";
 import { useDeleteTxn } from "#/client/actions/txn.actions";
 import { useGetMemberOptions } from "#/client/actions/users.actions";
 import { Badge } from "#/components/ui/badge";
 import { useTypedAppFormContext } from "#/components/ui/form/hooks";
 import { useModal } from "#/components/ui/modal";
 import { COMMITTEE, TXN_TYPE } from "#/lib/constants";
-import { getDefaultBooking } from "#/lib/utils";
+import { cn, getDefaultBooking } from "#/lib/utils";
 import { Route } from "#/routes/__root";
 import { useCart } from "#/stores/cart";
 import { Button } from "@/components/ui/button";
@@ -15,8 +14,17 @@ import { DonorNameInput } from "./donor-name-input";
 import { TempleItemForm } from "./temple-item-form";
 import { useTxnFormContext } from "./txn-form-context";
 
-export function TxnForm() {
-	const [isDeleting, setIsDeleting] = useState(false);
+type Props = {
+	isViewOnly?: boolean;
+	isEditing?: boolean;
+	isDeleting?: boolean;
+};
+
+export function TxnForm({
+	isViewOnly = false,
+	isEditing = false,
+	isDeleting = false,
+}: Props) {
 	const { auth } = Route.useRouteContext();
 	const txnFormOptions = useTxnFormContext();
 	const form = useTypedAppFormContext({ ...txnFormOptions });
@@ -30,16 +38,19 @@ export function TxnForm() {
 		(state) => !!state.values.donation.isItemized,
 	);
 
-	const isEditing = Boolean(id);
-	const isDonation = txnType === TXN_TYPE.DONATION;
-	const isExpense = txnType === TXN_TYPE.EXPENSE;
-	const isTransfer = txnType === TXN_TYPE.TRANSFER;
-
 	const { mutate: deleteTxn } = useDeleteTxn();
 	const clrCart = useCart((state) => state.clearCart);
 
 	const { data: memberOptions = [], isLoading: loading1 } =
 		useGetMemberOptions(committee);
+
+	const isDonation = txnType === TXN_TYPE.DONATION;
+	const isExpense = txnType === TXN_TYPE.EXPENSE;
+	const isTransfer = txnType === TXN_TYPE.TRANSFER;
+	const shouldHaveTxn = isViewOnly || isDeleting || isEditing;
+	const isDisabled = isViewOnly || isDeleting;
+
+	if (shouldHaveTxn && !id) return;
 
 	const clearCart = () => {
 		form.setFieldValue("donation.bookings", [
@@ -53,19 +64,21 @@ export function TxnForm() {
 	// const resident = useSelector(form.store, (state) => state.errorMap);
 
 	return (
-		<div className="flex flex-col gap-8">
-			<Badge
-				variant={isDeleting ? "destructive" : "success"}
-				className="capitalize text-base md:text-lg mx-auto py-2 w-full rounded-sm"
-			>
-				You are {isDeleting ? "Deleting" : isEditing ? "Editing" : "Adding"}{" "}
-				{isItemized
-					? committee === COMMITTEE.CULTURAL
-						? "Annadaan"
-						: "Temple Items"
-					: committee}{" "}
-				{txnType}
-			</Badge>
+		<div className="flex flex-col gap-8 py-8">
+			{!isViewOnly && (
+				<Badge
+					variant={shouldHaveTxn ? "destructive" : "success"}
+					className="capitalize text-base md:text-lg mx-auto py-2 w-full rounded-sm"
+				>
+					{isDeleting ? "Deleting" : isEditing ? "Editing" : "Adding"}{" "}
+					{isItemized
+						? committee === COMMITTEE.CULTURAL
+							? "Annadaan"
+							: "Temple Items"
+						: committee}{" "}
+					{txnType}
+				</Badge>
+			)}
 
 			<form.AppForm>
 				<form.ErrorMap />
@@ -73,7 +86,7 @@ export function TxnForm() {
 					<div className="grid md:grid-cols-2 gap-6 md:gap-4 w-full">
 						<form.AppField name={"date"}>
 							{(field) => (
-								<field.DateInput label="Date" disabled={isDeleting} />
+								<field.DateInput label="Date" disabled={isDisabled} />
 							)}
 						</form.AppField>
 
@@ -82,48 +95,78 @@ export function TxnForm() {
 								{(field) => (
 									<field.AmountInput
 										label="Amount"
-										disabled={isDeleting || isItemized}
+										disabled={isDisabled || isItemized}
 									/>
 								)}
 							</form.AppField>
 						)}
 					</div>
 
-					{isExpense && (
-						<form.AppField name={"isSelfFunded"}>
-							{(field) => (
-								<field.BooleanInput
-									label="Is this self funded?"
-									disabled={isDeleting}
-									description={"Balance not updated for self funded"}
-									descClass="text-xs"
-								/>
-							)}
-						</form.AppField>
-					)}
-
-					<div className="flex flex-col gap-3 sm:flex-row sm:gap-6">
-						{isDonation && (
-							<form.AppField name={"donation.isExternal"}>
-								{(field) => (
-									<field.BooleanInput
-										label="External donation?"
-										description="Not from resident"
-										descClass="text-xs"
-										disabled={isEditing || isDeleting}
-									/>
-								)}
-							</form.AppField>
+					<div
+						className={cn(
+							"flex flex-col gap-6",
+							isDisabled && "flex-row gap-4 flex-wrap items-center",
 						)}
+					>
+						{isExpense &&
+							(isDisabled ? (
+								<Badge variant="default">Self Funded</Badge>
+							) : (
+								<form.AppField name={"isSelfFunded"}>
+									{(field) => (
+										<field.BooleanInput
+											label="Is this self funded?"
+											description={"Balance not updated for self funded"}
+											descClass="text-xs"
+										/>
+									)}
+								</form.AppField>
+							))}
+						{isDonation &&
+							!isItemized &&
+							(isDisabled ? (
+								<Badge variant="success">Additional Donation</Badge>
+							) : (
+								<form.AppField name={"donation.isAdditional"}>
+									{(field) => (
+										<field.BooleanInput
+											label="Additional Donation from Resident?"
+											description={"Not Annual Contribution"}
+											descClass="text-xs"
+										/>
+									)}
+								</form.AppField>
+							))}
 
-						<form.AppField name={"isCashTxn"}>
-							{(field) => (
-								<field.BooleanInput
-									label="Is Cash Txn?"
-									disabled={isDeleting}
-								/>
+						<div
+							className={cn(
+								"flex flex-col gap-3 sm:flex-row sm:gap-6",
+								isDisabled && "flex-row gap-4 items-center",
 							)}
-						</form.AppField>
+						>
+							{isDonation &&
+								(isDisabled || isEditing ? (
+									<Badge variant="success">External Donation</Badge>
+								) : (
+									<form.AppField name={"donation.isExternal"}>
+										{(field) => (
+											<field.BooleanInput
+												label="External donation?"
+												description="Not from resident"
+												descClass="text-xs"
+											/>
+										)}
+									</form.AppField>
+								))}
+
+							{isDisabled ? (
+								<Badge variant={"destructive"}>Cash Txn</Badge>
+							) : (
+								<form.AppField name={"isCashTxn"}>
+									{(field) => <field.BooleanInput label="Is Cash Txn?" />}
+								</form.AppField>
+							)}
+						</div>
 					</div>
 
 					<form.Subscribe
@@ -138,7 +181,7 @@ export function TxnForm() {
 										{(field) => (
 											<field.TextInput
 												label="Description"
-												disabled={isDeleting}
+												disabled={isDisabled}
 											/>
 										)}
 									</form.AppField>
@@ -146,7 +189,7 @@ export function TxnForm() {
 
 							if (!isDonation) return null;
 
-							return <DonorNameInput isDeleting={isDeleting} />;
+							return <DonorNameInput isDisabled={isDisabled} />;
 						}}
 					</form.Subscribe>
 
@@ -154,10 +197,11 @@ export function TxnForm() {
 						{(field) => (
 							<field.SelectInput
 								label={isDonation ? "Receiver" : "Paid By"}
+								isSearchable
 								entity={"User"}
 								options={memberOptions}
 								isLoading={loading1}
-								disabled={isDeleting || (isTransfer && isEditing)}
+								disabled={isDisabled || (isTransfer && isEditing)}
 							/>
 						)}
 					</form.AppField>
@@ -175,9 +219,10 @@ export function TxnForm() {
 									{(field) => (
 										<field.SelectInput
 											label={"Receiver"}
+											isSearchable
 											entity={"User"}
 											options={options}
-											disabled={isDeleting || (isTransfer && isEditing)}
+											disabled={isDisabled || (isTransfer && isEditing)}
 										/>
 									)}
 								</form.AppField>
@@ -191,7 +236,7 @@ export function TxnForm() {
 						{(field) => (
 							<field.TextInput
 								label="Additional Remarks"
-								disabled={isDeleting}
+								disabled={isDisabled}
 							/>
 						)}
 					</form.AppField>
@@ -208,58 +253,42 @@ export function TxnForm() {
 
 						if (committee === COMMITTEE.CULTURAL)
 							return (
-								<AnnadaanForm isEditing={isEditing} isDeleting={isDeleting} />
+								<AnnadaanForm isEditing={isEditing} isDisabled={isDisabled} />
 							);
 
 						return (
-							<TempleItemForm isEditing={isEditing} isDeleting={isDeleting} />
+							<TempleItemForm isEditing={isEditing} isDisabled={isDisabled} />
 						);
 					}}
 				</form.Subscribe>
 
-				<div className="flex items-center justify-end gap-4">
-					<form.Subscribe
-						selector={(state) => ({
-							isDirty: state.isDirty,
-						})}
-					>
-						{({ isDirty }) => {
-							if (
-								(!isDirty || isItemized) &&
-								auth?.role === "ADMIN" &&
-								isEditing &&
-								!isDeleting
-							)
-								return (
-									<Button
-										type="button"
-										variant="destructive"
-										size={"sm"}
-										onClick={() => setIsDeleting(true)}
-									>
-										Delete
-									</Button>
-								);
-						}}
-					</form.Subscribe>
+				<div className="flex items-center justify-end gap-4 pb-4">
 					{auth?.role === "ADMIN" && isDeleting && (
 						<Button
 							type="button"
 							variant="destructive"
 							size={"sm"}
+							className="w-full"
 							onClick={() => deleteTxn({ data: { id } })}
 						>
 							Confirm Delete
 						</Button>
 					)}
 
-					{!isEditing && !isDeleting && isItemized && (
-						<Button variant={"outline"} onClick={clearCart} type="button">
+					{!shouldHaveTxn && isItemized && (
+						<Button
+							variant={"outline"}
+							onClick={clearCart}
+							type="button"
+							className="w-full"
+						>
 							Clear Cart
 						</Button>
 					)}
 
-					{!isDeleting && <form.SubmitButton label="Submit" />}
+					{!isDisabled && (
+						<form.SubmitButton label="Submit" className="w-full" />
+					)}
 				</div>
 			</form.AppForm>
 		</div>

@@ -27,14 +27,23 @@ export function TxnButton({ variant = "default", committee, year }: Props) {
 				<Button
 					variant={variant}
 					className={cn(
-						"group/fab relative flex h-10 md:w-10 w-full items-center overflow-hidden rounded-full px-3 transition-[width] duration-300 ease-in-out hover:w-32",
+						"group/fab relative flex h-10 items-center overflow-hidden rounded-full px-3 transition-[width] duration-300 ease-in-out w-32",
+						// "md:w-10 w-full hover:w-32",
 					)}
 				>
 					<PlusIcon
 						aria-hidden="true"
-						className="md:absolute md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 transition-transform duration-300 group-hover/fab:left-3 group-hover/fab:translate-x-0"
+						className={cn(
+							// "md:absolute md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 transition-transform duration-300 group-hover/fab:left-3 group-hover/fab:translate-x-0",
+							"absolute top-1/2  -translate-y-1/2 transition-transform duration-300 left-3 translate-x-0",
+						)}
 					/>
-					<span className="md:ml-8 pr-2 whitespace-nowrap md:opacity-0 transition-opacity duration-300 group-hover/fab:opacity-100">
+					<span
+						className={cn(
+							" whitespace-nowrap  transition-opacity duration-300 opacity-100 absolute top-1/2  -translate-y-1/2 left-12",
+							// "md:ml-8 md:opacity-0 group-hover/fab:opacity-100 pr-2 ",
+						)}
+					>
 						Add New
 					</span>
 				</Button>
@@ -57,7 +66,7 @@ export function TxnButton({ variant = "default", committee, year }: Props) {
 							size={"sm"}
 							onClick={() => setOpen(false)}
 							asModal
-							className=" capitalize"
+							className="capitalize"
 							modalTitle={`Add ${t} details`}
 							modalContent={
 								<TxnFormProvider

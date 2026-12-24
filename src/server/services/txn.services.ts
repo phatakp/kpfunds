@@ -1,5 +1,11 @@
 import type z4 from "zod/v4";
-import type { DBBooking, DBResident, DBTxn } from "#/db/schema";
+import type {
+	DBBooking,
+	DBDonation,
+	DBResident,
+	DBTxn,
+	DBUser,
+} from "#/db/schema";
 import type {
 	ItemFilterSchema,
 	TxnFilterSchema,
@@ -10,6 +16,7 @@ import {
 	mapToBooking,
 	mapToBookingWithItem,
 	mapToDonation,
+	mapToFullTxn,
 	mapToItem,
 	maptoTxn,
 	maptoUpdateTxn,
@@ -98,6 +105,71 @@ export class TxnService {
 		return resident;
 	}
 
+	async insertItemized({
+		tx,
+		data,
+		txn,
+		donation,
+		user,
+		resident,
+	}: {
+		tx: DbConnection;
+		data: TxnFormValues;
+		txn: DBTxn;
+		donation: DBDonation;
+		user: DBUser;
+		resident: DBResident | null;
+	}) {
+		const bookings: DBBooking[] = [];
+		const resp: BookingWithItem[] = [];
+		for (const req of data.donation.bookings) {
+			const item = await this._repo.updateItemForBooking(tx, mapToItem(req));
+			if (!item) throw new Error("Item not available anymore");
+			bookings.push(mapToBooking(txn.id, item.id, req));
+			resp.push(mapToBookingWithItem(item, req));
+		}
+		await this._repo.insertBooking(tx, bookings);
+		return mapToFullTxn(txn, user, data.toUserId, {
+			...donation,
+			resident,
+			residentId: resident?.id ?? null,
+			bookings: resp,
+		});
+	}
+
+	async updateItemized({
+		tx,
+		data,
+		txn,
+		donation,
+		user,
+		resident,
+	}: {
+		tx: DbConnection;
+		data: TxnFormValues;
+		txn: DBTxn;
+		donation: DBDonation;
+		user: DBUser;
+		resident: DBResident | null;
+	}) {
+		const bookings: DBBooking[] = [];
+		const resp: BookingWithItem[] = [];
+		for (const req of data.donation.bookings) {
+			const item = await this._repo.updateItem(tx, mapToItem(req));
+			if (!item) throw new Error("Item not available anymore");
+			bookings.push(mapToBooking(txn.id, item.id, req));
+			resp.push(mapToBookingWithItem(item, req));
+		}
+		await this._repo.deleteBookings(tx, txn.id);
+		await this._repo.insertBooking(tx, bookings);
+		return mapToFullTxn(txn, user, data.toUserId, {
+			...donation,
+			resident,
+			residentId: resident?.id ?? null,
+			bookings: resp,
+		});
+	}
+
 	async insertTxn(
 		tx: DbConnection,
 		data: TxnFormValues & { loggedBy: string },
@@ -106,7 +178,6 @@ export class TxnService {
 			return await tx.transaction(
 				async (t) => {
 					const { committee, userId, toUserId } = data;
-					const isExternal = Boolean(data.donation?.isExternal);
 					const isItemized = Boolean(data.donation?.isItemized);
 
 					const user = await userService.isMemberActive(t, {
@@ -141,43 +212,26 @@ export class TxnService {
 					if (txn.txnType === TXN_TYPE.DONATION) {
 						const donation = await this._repo.insertDonation(
 							t,
-							mapToDonation(txn, isExternal, isItemized, resident),
+							mapToDonation(txn, data.donation, resident),
 						);
 						if (isItemized) {
-							const bookings: DBBooking[] = [];
-							const resp: BookingWithItem[] = [];
-							for (const req of data.donation.bookings) {
-								const item = await this._repo.updateItemForBooking(
-									t,
-									mapToItem(req),
-								);
-								if (!item) throw new Error("Item not available anymore");
-								bookings.push(mapToBooking(donation.txnId, item.id, req));
-								resp.push(mapToBookingWithItem(item, req));
-							}
-							await this._repo.insertBooking(t, bookings);
-							return {
-								...txn,
-								toUserId,
+							return await this.insertItemized({
+								tx: t,
+								data,
+								txn,
+								donation,
 								user,
-								donation: { ...donation, resident, bookings: resp },
-							} as FullTransaction;
+								resident,
+							});
 						}
-						return {
-							...txn,
-							toUserId,
-							user,
-							donation: donation
-								? { ...donation, resident, bookings: [] }
-								: null,
-						} as FullTransaction;
+						return mapToFullTxn(txn, user, toUserId, {
+							...donation,
+							resident,
+							residentId: resident?.id ?? null,
+							bookings: [],
+						});
 					}
-					return {
-						...txn,
-						toUserId,
-						user,
-						donation: null,
-					} as FullTransaction;
+					return mapToFullTxn(txn, user, toUserId, undefined);
 				},
 				{ behavior: "immediate" },
 			);
@@ -200,7 +254,10 @@ export class TxnService {
 
 				const resident = await this.getOrInsertResident(t, data);
 
-				const user = await userService.isMemberActive(t, { committee, userId });
+				const user = await userService.isMemberActive(t, {
+					committee,
+					userId,
+				});
 				if (!user?.isActive) throw new Error("Not an active member");
 
 				if (txn.txnType === TXN_TYPE.TRANSFER) {
@@ -226,44 +283,30 @@ export class TxnService {
 					maptoUpdateTxn(txn, data),
 				);
 				if (isDonation) {
-					const donation = await this._repo.updateDonation(t, {
-						txnId: txn.id,
-						isConfirmed: true,
-						residentId: resident?.id ?? null,
-					});
+					const donation = await this._repo.updateDonation(
+						t,
+						mapToDonation(txn, data.donation, resident),
+					);
 
 					if (isItemized && txn.amountPaise !== data.amount) {
-						const bookings: DBBooking[] = [];
-						const resp: BookingWithItem[] = [];
-						for (const req of data.donation.bookings) {
-							const item = await this._repo.updateItem(t, mapToItem(req));
-							if (!item) throw new Error("Item not available anymore");
-							bookings.push(mapToBooking(txn.id, item.id, req));
-							resp.push(mapToBookingWithItem(item, req));
-						}
-						await this._repo.deleteBookings(t, txn.id);
-						await this._repo.insertBooking(t, bookings);
-						return {
-							...txn,
-							toUserId,
+						return await this.updateItemized({
+							tx: t,
+							data,
+							txn: updatedTxn,
+							donation,
 							user,
-							donation: { ...donation, resident, bookings: resp },
-						} as FullTransaction;
+							resident,
+						});
 					}
 
-					return {
-						...updatedTxn,
-						toUserId,
-						user,
-						donation: { ...txn.donation, resident, residentId: resident?.id },
-					} as FullTransaction;
+					return mapToFullTxn(updatedTxn, user, toUserId, {
+						...donation,
+						resident,
+						residentId: resident?.id ?? null,
+						bookings: [],
+					});
 				}
-				return {
-					...updatedTxn,
-					toUserId,
-					user,
-					donation: null,
-				} as FullTransaction;
+				return mapToFullTxn(updatedTxn, user, toUserId, undefined);
 			});
 		} catch (err) {
 			console.error(err);

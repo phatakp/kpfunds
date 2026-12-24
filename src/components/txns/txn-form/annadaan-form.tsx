@@ -1,3 +1,4 @@
+import { DotSquareIcon } from "lucide-react";
 import { Amount } from "#/components/shared/amount";
 import { useTypedAppFormContext } from "#/components/ui/form/hooks";
 import { cn } from "#/lib/utils";
@@ -7,15 +8,25 @@ import { useTxnFormContext } from "./txn-form-context";
 
 type Props = {
 	isEditing: boolean;
-	isDeleting: boolean;
+	isDisabled: boolean;
 };
 
-export function AnnadaanForm({ isEditing, isDeleting }: Props) {
+export function AnnadaanForm({ isEditing, isDisabled }: Props) {
 	const options = useTxnFormContext();
 	const form = useTypedAppFormContext({ ...options });
 
 	return (
-		<>
+		<div className="flex flex-col gap-4">
+			<div
+				className={cn(
+					"font-semibold border-b-2",
+					isDisabled || isEditing
+						? "text-muted-foreground"
+						: "text-foreground/90",
+				)}
+			>
+				Items
+			</div>
 			<form.AppField name="donation.bookings" mode="array">
 				{(field) => (
 					<>
@@ -27,16 +38,12 @@ export function AnnadaanForm({ isEditing, isDeleting }: Props) {
 									key={b.id}
 									className="grid grid-cols-12 items-center gap-4 py-2 border-b -mt-6"
 								>
-									<div className="col-span-12 font-semibold border-b-2">
-										Items
-									</div>
-
 									<div className="col-span-2 md:col-span-1">
-										<BookingDeleteBtn
-											idx={i}
-											isEditing={isEditing}
-											isDeleting={isDeleting}
-										/>
+										{isDisabled ? (
+											<DotSquareIcon className="size-3.5 text-muted-foreground" />
+										) : (
+											<BookingDeleteBtn idx={i} />
+										)}
 									</div>
 
 									<div className="col-span-8 md:col-span-5 flex flex-col">
@@ -45,7 +52,8 @@ export function AnnadaanForm({ isEditing, isDeleting }: Props) {
 												<span
 													className={cn(
 														"text-xs md:text-sm truncate capitalize",
-														isEditing && " text-muted-foreground",
+														(isEditing || isDisabled) &&
+															" text-muted-foreground",
 													)}
 												>
 													{subField.state.value}
@@ -72,13 +80,16 @@ export function AnnadaanForm({ isEditing, isDeleting }: Props) {
 											</span>
 
 											<div className="flex md:hidden col-span-4">
-												<BookingQty idx={i} isEditing={isEditing} />
+												<BookingQty
+													idx={i}
+													isDisabled={isEditing || isDisabled}
+												/>
 											</div>
 										</div>
 									</div>
 
 									<div className="md:flex items-center gap-1 md:col-span-4 hidden">
-										<BookingQty idx={i} isEditing={isEditing} />
+										<BookingQty idx={i} isDisabled={isEditing || isDisabled} />
 									</div>
 
 									<div className="flex items-center justify-end col-span-2">
@@ -125,6 +136,6 @@ export function AnnadaanForm({ isEditing, isDeleting }: Props) {
 					</form.Subscribe>
 				</div>
 			</div>
-		</>
+		</div>
 	);
 }

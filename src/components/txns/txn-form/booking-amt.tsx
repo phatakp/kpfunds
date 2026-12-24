@@ -18,9 +18,9 @@ import { useTxnFormContext } from "./txn-form-context";
 
 type Props = {
 	idx: number;
-	isEditing: boolean;
+	isDisabled: boolean;
 };
-export function BookingAmt({ idx }: Props) {
+export function BookingAmt({ idx, isDisabled }: Props) {
 	const options = useTxnFormContext();
 	const form = useTypedAppFormContext({ ...options });
 	const field = useFieldContext<BookingRequest[]>();
@@ -67,7 +67,7 @@ export function BookingAmt({ idx }: Props) {
 								variant={"ghost"}
 								size={"icon-xs"}
 								onClick={handleMinusClick}
-								disabled={subField.state.value <= 0}
+								disabled={isDisabled || subField.state.value <= 0}
 							>
 								<Minus className="size-3.5" />
 							</InputGroupButton>
@@ -78,13 +78,14 @@ export function BookingAmt({ idx }: Props) {
 							onChange={(e) => subField.handleChange(+e.target.value)}
 							onBlur={subField.handleBlur}
 							onFocus={(e) => e.target.select()}
+							disabled={isDisabled}
 						/>
 						<InputGroupAddon align={"inline-end"}>
 							<InputGroupButton
 								variant={"ghost"}
 								size={"icon-xs"}
 								onClick={handlePlusClick}
-								disabled={subField.state.value >= availableAmt}
+								disabled={isDisabled || subField.state.value >= availableAmt}
 							>
 								<Plus className="size-4" />
 							</InputGroupButton>

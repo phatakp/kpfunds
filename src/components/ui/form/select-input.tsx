@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { type FormBaseProps, FormInputBase } from "./base";
+import { DisabledInput } from "./disabled-input";
 import { useFieldContext } from "./hooks";
 
 type Props = FormBaseProps & {
@@ -61,6 +62,9 @@ export const SelectInput = ({
 	useEffect(() => {
 		if (curr) setSelected(curr);
 	}, [curr]);
+
+	if (props.disabled)
+		return <DisabledInput label={props.label} value={curr?.label} />;
 
 	return (
 		<FormInputBase {...props}>

@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/popover";
 import { cn, isValidDate } from "@/lib/utils";
 import { type FormBaseProps, FormInputBase } from "./base";
+import { DisabledInput } from "./disabled-input";
 import { useFieldContext } from "./hooks";
 
 type Props = FormBaseProps & {};
@@ -24,6 +25,14 @@ export const DateInput = (props: Props) => {
 		parse(field.state.value, "yyyy-MM-dd", new Date()),
 	);
 	const [month, setMonth] = useState<Date | undefined>(date);
+
+	if (props.disabled)
+		return (
+			<DisabledInput
+				label={props.label}
+				value={format(new Date(field.state.value), "PP")}
+			/>
+		);
 
 	return (
 		<FormInputBase {...props}>

@@ -9,6 +9,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "../ui/skeleton";
 
 export function NavLink({
 	href,
@@ -17,12 +18,14 @@ export function NavLink({
 	partial,
 	isDropdown,
 	dropdownLinks,
+	isLoading,
 }: {
 	href: string;
 	title: string;
 	icon: ReactNode;
 	partial?: string;
 	isDropdown?: boolean;
+	isLoading?: boolean;
 	dropdownLinks?: {
 		title: string;
 		href: string;
@@ -32,6 +35,8 @@ export function NavLink({
 	const isActive =
 		location.pathname === href ||
 		(partial && location.pathname.includes(partial));
+
+	if (isLoading) return <Skeleton className="h-10 w-10 md:w-24" />;
 	const btn = (
 		<>
 			<span

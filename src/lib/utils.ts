@@ -3,11 +3,17 @@ import type { ClassValue } from "clsx";
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import z4 from "zod/v4";
-import type { DBDonationItem, DBResident, DBTxn } from "#/db/schema";
+import type { DBDonationItem, DBResident, DBTxn, DBUser } from "#/db/schema";
 import type { TxnFormSchema } from "#/integrations/zod/txn.schema";
 import type { SelectOption } from "#/types/common";
 import type { Committee } from "#/types/enums";
-import type { BookingRequest, TxnFilterFormValues } from "#/types/txns";
+import type {
+	BookingRequest,
+	DonationFormValues,
+	FullDonation,
+	FullTransaction,
+	TxnFilterFormValues,
+} from "#/types/txns";
 import type { UserCheck } from "#/types/users";
 import { COMMITTEE, DONATION_TYPE, TXN_TYPE } from "./constants";
 
@@ -182,19 +188,19 @@ export function getDescription(
 
 export function mapToDonation(
 	txn: DBTxn,
-	isExternal: boolean,
-	isItemized: boolean,
+	input: DonationFormValues,
 	resident: DBResident | null,
 ) {
 	return {
 		txnId: txn.id,
-		isExternal,
+		isExternal: input.isExternal,
+		isAdditional: input.isAdditional,
 		residentId: resident?.id ?? null,
-		isConfirmed: true,
+		isConfirmed: input.isItemized ? input.isConfirmed : true,
 		type:
-			isItemized && txn.committee === COMMITTEE.CULTURAL
+			input.isItemized && txn.committee === COMMITTEE.CULTURAL
 				? DONATION_TYPE.ANNADAAN
-				: isItemized
+				: input.isItemized
 					? DONATION_TYPE.ITEMS
 					: null,
 	};
@@ -233,6 +239,20 @@ export function maptoTxn(
 		updatedAt: now,
 		remarks: data.remarks ?? null,
 	};
+}
+
+export function mapToFullTxn(
+	txn: DBTxn,
+	user: DBUser,
+	toUserId?: string,
+	donation?: FullDonation,
+) {
+	return {
+		...txn,
+		toUserId,
+		user,
+		donation: donation ?? null,
+	} as FullTransaction;
 }
 
 export function mapToItem(req: BookingRequest) {

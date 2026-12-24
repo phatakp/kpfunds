@@ -9,6 +9,7 @@ import type {
 } from "#/db/schema";
 import type {
 	BookingFormSchema,
+	DonationFormSchema,
 	TxnFilterSchema,
 	TxnFormSchema,
 } from "#/integrations/zod/txn.schema";
@@ -24,14 +25,15 @@ export type BookingWithItem = Pick<
 	item: Omit<DBDonationItem, "isAvailable" | "year" | "committee">;
 };
 
+export type FullDonation = DBDonation & {
+	resident: DBResident | null;
+	residentId: string | null;
+	bookings: BookingWithItem[];
+};
+
 export type FullTransaction = DBTxn & {
 	toUserId: string | null;
-	donation:
-		| (DBDonation & {
-				resident: DBResident | null;
-				bookings: BookingWithItem[];
-		  })
-		| null;
+	donation: FullDonation | null;
 	user: DBUser;
 };
 
@@ -46,6 +48,7 @@ export type ItemPage = PageMeta & {
 export type TxnFilterFormOptions = ReturnType<typeof getTxnFilterDefaultValues>;
 export type TxnFilterFormValues = z4.input<typeof TxnFilterSchema>;
 
+export type DonationFormValues = z4.input<typeof DonationFormSchema>;
 export type TxnFormValues = z4.input<typeof TxnFormSchema>;
 
 export type BookingRequest = z4.input<typeof BookingFormSchema>;
