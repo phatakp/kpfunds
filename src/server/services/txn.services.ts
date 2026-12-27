@@ -14,6 +14,7 @@ import type {
 } from "#/integrations/zod/txn.schema";
 import { TXN_TYPE } from "#/lib/constants";
 import {
+	capitalize,
 	mapToBooking,
 	mapToBookingWithItem,
 	mapToDonation,
@@ -101,7 +102,7 @@ export class TxnService {
 			if (data.donation.flatId)
 				resident = await configService.insertResident(tx, {
 					flatId: data.donation.flatId,
-					name: residentId,
+					name: capitalize(residentId),
 				});
 			else resident = await configService.getResidentById(tx, residentId);
 		}
