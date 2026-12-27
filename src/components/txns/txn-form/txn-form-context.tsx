@@ -1,10 +1,9 @@
 import { formOptions } from "@tanstack/react-form";
-import { format } from "date-fns";
+import { addMonths, format } from "date-fns";
 import { createContext, type ReactNode, useContext } from "react";
 import { useCreateTxn, useUpdateTxn } from "#/client/actions/txn.actions";
 import { useAppForm } from "#/components/ui/form/hooks";
 import { TxnFormSchema } from "#/integrations/zod/txn.schema";
-import { TXN_TYPE } from "#/lib/constants";
 import { getDefaultBooking, normalizeMoney } from "#/lib/utils";
 import { useCart } from "#/stores/cart";
 import type { Committee, TxnType } from "#/types/enums";
@@ -19,12 +18,14 @@ export const TxnFormProvider = ({
 	type,
 	txn,
 	userId,
+	isEditing = false,
 }: {
 	children: ReactNode;
 	committee: Committee;
 	year: number;
 	type: TxnType;
 	userId: string;
+	isEditing?: boolean;
 	txn?: FullTransaction;
 }) => {
 	const items = useCart((state) => state.items);
@@ -36,7 +37,7 @@ export const TxnFormProvider = ({
 			committee,
 			year,
 			amount: txn?.amountPaise
-				? normalizeMoney(txn.amountPaise, false, type !== TXN_TYPE.DONATION)
+				? normalizeMoney(txn.amountPaise, false, txn.amountPaise < 0)
 				: 0,
 			date: format(txn?.date ?? new Date(), "yyyy-MM-dd"),
 			description: txn?.description ?? "",
@@ -44,7 +45,12 @@ export const TxnFormProvider = ({
 			txnType: type,
 			isCashTxn: Boolean(txn?.isCashTxn),
 			isSelfFunded: Boolean(txn?.isSelfFunded),
+			isRecurring: false,
 			userId: txn?.userId ?? userId,
+			dateRange: {
+				from: format(new Date(), "yyyy-MM-dd"),
+				to: format(addMonths(new Date(), 12), "yyyy-MM-dd"),
+			},
 			toUserId: txn?.toUserId ?? "",
 			donation: {
 				flatId: "",
@@ -84,7 +90,7 @@ export const TxnFormProvider = ({
 		...txnFormOptions,
 		validators: { onChange: TxnFormSchema },
 		onSubmit: ({ value }) => {
-			if (txn?.id) updateTxn({ data: value });
+			if (isEditing) updateTxn({ data: value });
 			else {
 				newTxn({ data: value });
 				if (value.donation.isItemized) clearCart();

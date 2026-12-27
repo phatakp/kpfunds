@@ -37,7 +37,7 @@ export function DonorNameInput({ isDisabled }: Props) {
 				<div className="flex flex-col gap-6">
 					<form.AppField name={"donation.residentId"}>
 						{(field) => (
-							<field.SelectInput
+							<field.FormSelectInput
 								label="Resident Donor"
 								entity="Resident (use flat no)"
 								options={residentOptions}
@@ -52,7 +52,7 @@ export function DonorNameInput({ isDisabled }: Props) {
 					{!loading1 && !resident && residentId && residentId.length > 2 && (
 						<form.AppField name={"donation.flatId"}>
 							{(field) => (
-								<field.SelectInput
+								<field.FormSelectInput
 									label="Resident Flat"
 									entity="Flat"
 									options={flatOptions}

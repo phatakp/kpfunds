@@ -56,9 +56,9 @@ export function MemberList({
 					<CardDescription>Click on row to see details</CardDescription>
 				)}
 			</CardHeader>
-			<CardContent className={cn("grid w-full gap-6 p-0 pb-6", className)}>
+			<CardContent className={cn("grid w-full p-0 pb-6", className)}>
 				{isActiveMember && (
-					<div className="px-4">
+					<div className="p-4">
 						<DateSelect value={date} setValue={setDate} />
 					</div>
 				)}

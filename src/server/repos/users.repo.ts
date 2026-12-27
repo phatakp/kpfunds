@@ -41,7 +41,7 @@ export class UserRepo {
 
 	async getAllMembers(tx: DbConnection, data: Pick<DBMember, "committee">) {
 		const members = await tx.query.committeeMembers.findMany({
-			where: (t) => eq(t.committee, data.committee),
+			where: (t) => and(eq(t.committee, data.committee), eq(t.isActive, true)),
 			columns: { createdAt: false, updatedAt: false },
 			with: { user: { columns: { name: true, flatId: true } } },
 			orderBy: (t) => asc(t.userId),

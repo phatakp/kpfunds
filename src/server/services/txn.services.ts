@@ -1,3 +1,4 @@
+import { addMonths } from "date-fns";
 import type z4 from "zod/v4";
 import type {
 	DBBooking,
@@ -18,8 +19,10 @@ import {
 	mapToDonation,
 	mapToFullTxn,
 	mapToItem,
+	maptoRecurringExpenseTxn,
 	maptoTxn,
 	maptoUpdateTxn,
+	normalizeMoney,
 } from "#/lib/utils";
 import { TxnRepo } from "#/server/repos/txn.repo";
 import type { DbConnection } from "#/types/common";
@@ -179,6 +182,8 @@ export class TxnService {
 				async (t) => {
 					const { committee, userId, toUserId } = data;
 					const isItemized = Boolean(data.donation?.isItemized);
+					const isTransfer = data.txnType === TXN_TYPE.TRANSFER;
+					const isExpense = data.txnType === TXN_TYPE.EXPENSE;
 
 					const user = await userService.isMemberActive(t, {
 						committee,
@@ -191,7 +196,7 @@ export class TxnService {
 					let transferKey: string | null = null;
 					const now = new Date();
 
-					if (data.txnType === TXN_TYPE.TRANSFER) {
+					if (isTransfer) {
 						const toUser = await userService.isMemberActive(t, {
 							committee,
 							userId: toUserId as string,
@@ -203,6 +208,26 @@ export class TxnService {
 							t,
 							maptoTxn(data, toUser, transferKey, now, false),
 						);
+					}
+
+					if (isExpense && data.isRecurring) {
+						let date = new Date(data.dateRange.from as string);
+						let txn = {
+							...data,
+							transferKey: null,
+							amountPaise: normalizeMoney(data.amount, true, true),
+							createdAt: now,
+							updatedAt: now,
+							date: new Date(data.date),
+						} as DBTxn;
+						while (date <= new Date(data.dateRange.to as string)) {
+							txn = await this._repo.insertTxn(
+								t,
+								maptoRecurringExpenseTxn(data, date, now),
+							);
+							date = addMonths(date, 1);
+						}
+						return mapToFullTxn(txn, user, toUserId, undefined);
 					}
 
 					const txn = await this._repo.insertTxn(

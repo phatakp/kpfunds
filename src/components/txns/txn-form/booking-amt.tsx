@@ -75,7 +75,10 @@ export function BookingAmt({ idx, isDisabled }: Props) {
 						<InputGroupInput
 							className="w-fit text-center text-xs border-none text-secondary-foreground shrink-0"
 							value={subField.state.value.toFixed(0)}
-							onChange={(e) => subField.handleChange(+e.target.value)}
+							onChange={(e) => {
+								subField.setValue(+e.target.value);
+								setAmtCart(field.state.value[idx].item.id, +e.target.value);
+							}}
 							onBlur={subField.handleBlur}
 							onFocus={(e) => e.target.select()}
 							disabled={isDisabled}

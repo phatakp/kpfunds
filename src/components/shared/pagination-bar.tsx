@@ -47,18 +47,28 @@ export function PaginationBar({ meta, setPage, nextPage, prevPage }: Props) {
 						{1}
 					</PaginationLink>
 				</PaginationItem>
-				{meta.page < 4 &&
-					[2, 3].map((p) => (
-						<PaginationItem className="hidden md:inline-flex" key={p}>
-							<PaginationLink
-								href="#"
-								onClick={() => setPage(p)}
-								isActive={meta.page === p}
-							>
-								{p}
-							</PaginationLink>
-						</PaginationItem>
-					))}
+				{meta.totalPages > 1 && meta.page < 4 && (
+					<PaginationItem className="hidden md:inline-flex">
+						<PaginationLink
+							href="#"
+							onClick={() => setPage(2)}
+							isActive={meta.page === 2}
+						>
+							{2}
+						</PaginationLink>
+					</PaginationItem>
+				)}
+				{meta.totalPages > 2 && meta.page < 4 && (
+					<PaginationItem className="hidden md:inline-flex">
+						<PaginationLink
+							href="#"
+							onClick={() => setPage(3)}
+							isActive={meta.page === 3}
+						>
+							{3}
+						</PaginationLink>
+					</PaginationItem>
+				)}
 				{meta.totalPages > 4 && meta.page > 3 && (
 					<PaginationItem className="hidden md:inline-flex">
 						<PaginationEllipsis />

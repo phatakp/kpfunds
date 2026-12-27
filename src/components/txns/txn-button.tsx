@@ -27,7 +27,7 @@ export function TxnButton({ variant = "default", committee, year }: Props) {
 				<Button
 					variant={variant}
 					className={cn(
-						"group/fab relative flex h-10 items-center overflow-hidden rounded-full px-3 transition-[width] duration-300 ease-in-out w-32",
+						"group/fab relative flex h-9 items-center overflow-hidden rounded-full px-3 transition-[width] duration-300 ease-in-out w-32",
 						// "md:w-10 w-full hover:w-32",
 					)}
 				>

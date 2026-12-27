@@ -19,9 +19,8 @@ export const TxnFilterSchema = z4.object({
 		z4.enum(Object.values(BUILDING)).optional(),
 	),
 	donationType: z4.coerce.boolean<boolean>(),
-	date: z4.preprocess(emptyToUndefined, z4.string().optional()),
+	month: z4.preprocess(emptyToUndefined, z4.string().optional()),
 	query: z4.preprocess(emptyToUndefined, z4.string().optional()),
-	donationItemId: z4.preprocess(emptyToUndefined, z4.string().optional()),
 	userId: z4.preprocess(emptyToUndefined, z4.string().optional()),
 });
 
@@ -70,6 +69,11 @@ export const TxnFormSchema = TxnSchema.pick({
 })
 	.extend({
 		amount: z4.coerce.number<number>(),
+		isRecurring: z4.coerce.boolean<boolean>(),
+		dateRange: z4.object({
+			from: z4.preprocess(emptyToUndefined, z4.string().optional()),
+			to: z4.preprocess(emptyToUndefined, z4.string().optional()),
+		}),
 		remarks: z4.preprocess(emptyToUndefined, z4.string().optional()),
 		description: z4.preprocess(emptyToUndefined, z4.string().optional()),
 		toUserId: z4.preprocess(emptyToUndefined, z4.string().optional()),
@@ -147,6 +151,29 @@ export const TxnFormSchema = TxnSchema.pick({
 				message: "Only for expense txns",
 				input: ctx.value.isSelfFunded,
 				path: ["isSelfFunded"],
+				continue: true, // make this issue continuable (default: false)
+			});
+		}
+
+		if (ctx.value.txnType !== TXN_TYPE.EXPENSE && ctx.value.isRecurring) {
+			ctx.issues.push({
+				code: "custom",
+				message: "Only for expense txns",
+				input: ctx.value.isRecurring,
+				path: ["isRecurring"],
+				continue: true, // make this issue continuable (default: false)
+			});
+		}
+
+		if (
+			ctx.value.isRecurring &&
+			(!ctx.value.dateRange.from || !ctx.value.dateRange.to)
+		) {
+			ctx.issues.push({
+				code: "custom",
+				message: "Range required from recurring txns",
+				input: ctx.value.dateRange,
+				path: ["dateRange"],
 				continue: true, // make this issue continuable (default: false)
 			});
 		}

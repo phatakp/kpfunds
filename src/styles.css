@@ -216,7 +216,7 @@
   }
 
   .card-bg {
-    @apply bg-[url('https://images.unsplash.com/photo-1768203052577-f0e8e0f1aebb?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D')] 
+    @apply bg-[url('https://images.unsplash.com/photo-1759145592725-aaf57a0f1cd8?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D')] 
     dark:bg-[url('https://plus.unsplash.com/premium_photo-1675747504445-4268531b1525?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D')]
   }
 
@@ -240,6 +240,21 @@
       scrollbar-width: thin;
       scrollbar-color: var(--color-input) transparent;
   }
+}
+
+@keyframes header-bg-scroll {
+  from {
+    background-color: transparent;
+  }
+  to {
+    background-color: var(--background);
+  }
+}
+
+@utility scroll-bg-fade {
+  animation: header-bg-scroll linear both;
+  animation-timeline: scroll(root block);
+  animation-range: 0px 160px;
 }
 
 /** Custom Container **/

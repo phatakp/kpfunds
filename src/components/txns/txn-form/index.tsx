@@ -37,9 +37,14 @@ export function TxnForm({
 		form.store,
 		(state) => !!state.values.donation.isItemized,
 	);
+	const isRecurring = useSelector(
+		form.store,
+		(state) => !!state.values.isRecurring,
+	);
 
 	const { mutate: deleteTxn } = useDeleteTxn();
 	const clrCart = useCart((state) => state.clearCart);
+	const items = useCart((state) => state.items);
 
 	const { data: memberOptions = [], isLoading: loading1 } =
 		useGetMemberOptions(committee);
@@ -83,12 +88,48 @@ export function TxnForm({
 			<form.AppForm>
 				<form.ErrorMap />
 				<div className="flex flex-col gap-6">
-					<div className="grid md:grid-cols-2 gap-6 md:gap-4 w-full">
-						<form.AppField name={"date"}>
+					{!shouldHaveTxn && isExpense && (
+						<form.AppField name={"isRecurring"}>
 							{(field) => (
-								<field.DateInput label="Date" disabled={isDisabled} />
+								<field.BooleanInput
+									label="Is this monthly recurring?"
+									description={"Auto expense will be added per month"}
+									descClass="text-xs"
+								/>
 							)}
 						</form.AppField>
+					)}
+
+					{isRecurring && (
+						<div className="flex gap-4">
+							<form.AppField name={"dateRange.from"}>
+								{(field) => (
+									<field.FormDateInput
+										label="From Date"
+										disabled={isDisabled}
+									/>
+								)}
+							</form.AppField>
+							<form.AppField name={"dateRange.to"}>
+								{(field) => (
+									<field.FormDateInput label="To Date" disabled={isDisabled} />
+								)}
+							</form.AppField>
+						</div>
+					)}
+					<div
+						className={cn(
+							"grid  gap-6 md:gap-4 w-full",
+							!isRecurring && "md:grid-cols-2",
+						)}
+					>
+						{!isRecurring && (
+							<form.AppField name={"date"}>
+								{(field) => (
+									<field.FormDateInput label="Date" disabled={isDisabled} />
+								)}
+							</form.AppField>
+						)}
 
 						{!isItemized && (
 							<form.AppField name={"amount"}>
@@ -152,7 +193,7 @@ export function TxnForm({
 										{(field) => (
 											<field.BooleanInput
 												label="External donation?"
-												description="Not from resident"
+												description="Not from individual resident"
 												descClass="text-xs"
 											/>
 										)}
@@ -179,7 +220,7 @@ export function TxnForm({
 								return (
 									<form.AppField name={"description"}>
 										{(field) => (
-											<field.TextInput
+											<field.FormTextInput
 												label="Description"
 												disabled={isDisabled}
 											/>
@@ -195,7 +236,7 @@ export function TxnForm({
 
 					<form.AppField name={"userId"}>
 						{(field) => (
-							<field.SelectInput
+							<field.FormSelectInput
 								label={isDonation ? "Receiver" : "Paid By"}
 								isSearchable
 								entity={"User"}
@@ -217,7 +258,7 @@ export function TxnForm({
 							return (
 								<form.AppField name={"toUserId"}>
 									{(field) => (
-										<field.SelectInput
+										<field.FormSelectInput
 											label={"Receiver"}
 											isSearchable
 											entity={"User"}
@@ -234,7 +275,7 @@ export function TxnForm({
 				{!isItemized && (
 					<form.AppField name={"remarks"}>
 						{(field) => (
-							<field.TextInput
+							<field.FormTextInput
 								label="Additional Remarks"
 								disabled={isDisabled}
 							/>
@@ -275,19 +316,19 @@ export function TxnForm({
 						</Button>
 					)}
 
-					{!shouldHaveTxn && isItemized && (
+					{items.length > 0 && isItemized && (
 						<Button
 							variant={"outline"}
 							onClick={clearCart}
 							type="button"
-							className="w-full"
+							className="w-fit"
 						>
 							Clear Cart
 						</Button>
 					)}
 
 					{!isDisabled && (
-						<form.SubmitButton label="Submit" className="w-full" />
+						<form.SubmitButton label="Submit" className="w-fit" />
 					)}
 				</div>
 			</form.AppForm>

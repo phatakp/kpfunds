@@ -28,6 +28,7 @@ export function TxnListItem({ txn }: Props) {
 				<div className="flex items-center gap-2">
 					<TxnDate txn={txn} />
 					<TxnCashBadge txn={txn} />
+					<TxnAdditionalBadge txn={txn} />
 					<TxnSelfFundBadge txn={txn} />
 					<TxnDonationTypeBadge txn={txn} />
 				</div>
@@ -51,6 +52,7 @@ export function TxnListItem({ txn }: Props) {
 					<TxnDate txn={txn} />
 					<TxnCashBadge txn={txn} showAll />
 					<TxnSelfFundBadge txn={txn} />
+					<TxnAdditionalBadge txn={txn} />
 					<TxnDonationTypeBadge txn={txn} />
 				</div>
 
@@ -135,6 +137,16 @@ function TxnDonationTypeBadge({ txn }: { txn: FullTransaction }) {
 			{txn.donation.type === DONATION_TYPE.ANNADAAN
 				? "Annadaan"
 				: "Temple Item"}
+		</Badge>
+	);
+}
+
+function TxnAdditionalBadge({ txn }: { txn: FullTransaction }) {
+	if (!txn.donation?.isAdditional) return null;
+
+	return (
+		<Badge className="rounded-sm" variant={"success"}>
+			Additional
 		</Badge>
 	);
 }

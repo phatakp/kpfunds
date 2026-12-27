@@ -69,7 +69,7 @@ export function ProfileForm() {
 
 				<form.AppField name={"email"}>
 					{(field) => (
-						<field.TextInput
+						<field.FormTextInput
 							label={"Email"}
 							disabled
 							labelClass="bg-card"
@@ -80,13 +80,13 @@ export function ProfileForm() {
 
 				<form.AppField name={"firstName"}>
 					{(field) => (
-						<field.TextInput label={"First Name"} labelClass="bg-card" />
+						<field.FormTextInput label={"First Name"} labelClass="bg-card" />
 					)}
 				</form.AppField>
 
 				<form.AppField name={"lastName"}>
 					{(field) => (
-						<field.TextInput label={"Last Name"} labelClass="bg-card" />
+						<field.FormTextInput label={"Last Name"} labelClass="bg-card" />
 					)}
 				</form.AppField>
 

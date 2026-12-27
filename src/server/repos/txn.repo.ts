@@ -1,4 +1,5 @@
 import { auth } from "@clerk/tanstack-react-start/server";
+import { addMonths } from "date-fns";
 import {
 	and,
 	asc,
@@ -6,7 +7,6 @@ import {
 	DrizzleQueryError,
 	desc,
 	eq,
-	exists,
 	getTableColumns,
 	gt,
 	gte,
@@ -61,6 +61,8 @@ export class TxnRepo {
 				year: transactions.year,
 				donationType: donations.type,
 				building: flats.building,
+				isAdditional: donations.isAdditional,
+				isExternal: donations.isExternal,
 				totalBalance: sql<number>`coalesce(sum(transactions.amount),0)`.as(
 					"total_balance",
 				),
@@ -85,6 +87,8 @@ export class TxnRepo {
 				transactions.year,
 				donations.type,
 				flats.building,
+				donations.isAdditional,
+				donations.isExternal,
 			);
 
 		return tx.$with("ledger").as(txns);
@@ -209,6 +213,8 @@ export class TxnRepo {
 				txnType: ledger.txnType,
 				year: ledger.year,
 				donationType: ledger.donationType,
+				isAdditional: ledger.isAdditional,
+				isExternal: ledger.isExternal,
 				totalBalance: sum(ledger.totalBalance).mapWith(Number),
 			})
 			.from(ledger)
@@ -218,6 +224,8 @@ export class TxnRepo {
 				ledger.txnType,
 				ledger.year,
 				ledger.donationType,
+				ledger.isAdditional,
+				ledger.isExternal,
 			)
 			.having((s) => not(eq(s.totalBalance, 0)));
 	}
@@ -237,6 +245,8 @@ export class TxnRepo {
 				txnType: ledger.txnType,
 				year: ledger.year,
 				donationType: ledger.donationType,
+				isAdditional: ledger.isAdditional,
+				isExternal: ledger.isExternal,
 				totalBalance: sum(ledger.totalBalance).mapWith(Number),
 			})
 			.from(ledger)
@@ -249,6 +259,8 @@ export class TxnRepo {
 				ledger.txnType,
 				ledger.year,
 				ledger.donationType,
+				ledger.isAdditional,
+				ledger.isExternal,
 			);
 	}
 
@@ -260,6 +272,7 @@ export class TxnRepo {
 			.select({
 				building: ledger.building,
 				year: ledger.year,
+				isAdditional: ledger.isAdditional,
 				total: sum(ledger.totalBalance).mapWith(Number),
 			})
 			.from(ledger)
@@ -269,9 +282,10 @@ export class TxnRepo {
 					eq(ledger.txnType, TXN_TYPE.DONATION),
 					not(isNull(ledger.building)),
 					gte(ledger.year, config.activeYear - 1),
+					isNull(ledger.donationType),
 				),
 			)
-			.groupBy(ledger.building, ledger.year);
+			.groupBy(ledger.building, ledger.year, ledger.isAdditional);
 	}
 
 	async getTransactions(tx: DbConnection, filters: TxnFilterFormValues) {
@@ -292,14 +306,32 @@ export class TxnRepo {
 				filters.committee
 					? eq(transactions.committee, filters.committee)
 					: undefined,
-				filters.year &&
-					(filters.committee === COMMITTEE.CULTURAL ||
-						filters.txnType === TXN_TYPE.DONATION)
+				filters.year && filters.committee === COMMITTEE.CULTURAL
 					? eq(transactions.year, filters.year)
 					: undefined,
 				filters.txnType ? eq(transactions.txnType, filters.txnType) : undefined,
-				filters.date
-					? eq(transactions.date, new Date(filters.date))
+				filters.month
+					? and(
+							gte(
+								transactions.date,
+								new Date(
+									new Date(filters.month).getFullYear(),
+									new Date(filters.month).getMonth(),
+									1,
+								),
+							),
+							lt(
+								transactions.date,
+								addMonths(
+									new Date(
+										new Date(filters.month).getFullYear(),
+										new Date(filters.month).getMonth(),
+										1,
+									),
+									1,
+								),
+							),
+						)
 					: undefined,
 				filters.building && filters.txnType === TXN_TYPE.DONATION
 					? eq(flats.building, filters.building)
@@ -331,19 +363,19 @@ export class TxnRepo {
 					: undefined,
 
 				// Filter transactions containing a specific donation item
-				filters.donationItemId
-					? exists(
-							tx
-								.select({ one: sql`1` })
-								.from(donationItemBookings)
-								.where(
-									and(
-										eq(donationItemBookings.donationId, donations.txnId),
-										eq(donationItemBookings.itemId, filters.donationItemId),
-									),
-								),
-						)
-					: undefined,
+				// filters.donationItemId
+				// 	? exists(
+				// 			tx
+				// 				.select({ one: sql`1` })
+				// 				.from(donationItemBookings)
+				// 				.where(
+				// 					and(
+				// 						eq(donationItemBookings.donationId, donations.txnId),
+				// 						eq(donationItemBookings.itemId, filters.donationItemId),
+				// 					),
+				// 				),
+				// 		)
+				// 	: undefined,
 			);
 
 			const orderClauses: SQL[] = [];
@@ -423,16 +455,6 @@ export class TxnRepo {
 					donation: donation ? { ...donation, resident, bookings } : null,
 				} as FullTransaction;
 			});
-
-			// console.log(
-			// 	items.slice(0, 2).map((t) => ({
-			// 		desc: t.description,
-			// 		amt: t.amountPaise,
-			// 		userId: t.userId,
-			// 		toUserId: t.toUserId,
-			// 		user: t.user,
-			// 	})),
-			// );
 
 			return {
 				items,
@@ -520,7 +542,6 @@ export class TxnRepo {
 
 			// Shared WHERE conditions for both data and count queries
 			const whereClause = and(
-				eq(donationItems.isAvailable, true),
 				filters.committee
 					? eq(donationItems.committee, filters.committee)
 					: undefined,
@@ -534,15 +555,22 @@ export class TxnRepo {
 
 			// Execute data query and total count query in parallel
 			const [rows, [{ total, totalAmt }]] = await Promise.all([
-				tx
-					.select({
-						items: donationItems,
-					})
-					.from(donationItems)
-					.where(whereClause)
-					.orderBy(asc(donationItems.name))
-					.limit(pageSize)
-					.offset(offset),
+				tx.query.donationItems.findMany({
+					where: whereClause,
+					orderBy: [desc(donationItems.isAvailable), asc(donationItems.name)],
+					limit: pageSize,
+					offset,
+					with: {
+						bookings: {
+							columns: { id: true, quantity: true, amountPaise: true },
+							with: {
+								donation: {
+									columns: { residentId: true, isConfirmed: true },
+								},
+							},
+						},
+					},
+				}),
 
 				tx
 					.select({
@@ -557,7 +585,7 @@ export class TxnRepo {
 			]);
 
 			return {
-				items: rows.map((r) => r.items) as DBDonationItem[],
+				items: rows,
 				total,
 				totalAmt,
 				page,

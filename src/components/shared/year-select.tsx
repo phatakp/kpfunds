@@ -1,19 +1,12 @@
-import type { Dispatch, SetStateAction } from "react";
 import { Route } from "#/routes/__root";
-import {
-	Select,
-	SelectContent,
-	SelectGroup,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
+import { SelectInput } from "@/components/ui/inputs/select-input";
 
 type Props = {
-	year: number;
-	setYear: Dispatch<SetStateAction<number>>;
+	value: string | undefined;
+	setValue: (v: string | undefined) => void;
 };
-export function YearSelect({ year, setYear }: Props) {
+
+export function YearSelect({ value, setValue }: Props) {
 	const { config } = Route.useRouteContext();
 	const years = Array.from({ length: 5 }, (_, i) => config.activeYear - i)
 		.filter((y) => y >= 2025)
@@ -25,7 +18,16 @@ export function YearSelect({ year, setYear }: Props) {
 				Show as of year
 			</span>
 
-			<Select value={year.toString()} onValueChange={(v) => setYear(Number(v))}>
+			<SelectInput
+				value={value}
+				setValue={setValue}
+				entity=""
+				options={years}
+				className="w-fit"
+				hideClear
+			/>
+
+			{/* <Select value={year.toString()} onValueChange={(v) => setYear(Number(v))}>
 				<SelectTrigger className="w-fit">
 					<SelectValue placeholder="Year" />
 				</SelectTrigger>
@@ -38,7 +40,7 @@ export function YearSelect({ year, setYear }: Props) {
 						))}
 					</SelectGroup>
 				</SelectContent>
-			</Select>
+			</Select> */}
 		</div>
 	);
 }

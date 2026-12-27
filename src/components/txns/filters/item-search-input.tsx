@@ -27,7 +27,7 @@ export function ItemSearchInput({ query, setQuery }: Props) {
 	}, [query, setQuery, q]);
 
 	return (
-		<div className="grid gap-0.5 w-full sm:max-w-sm px-4 sm:mx-auto">
+		<div className="grid gap-0.5 w-full px-4 sm:px-0">
 			<InputGroup
 				className={cn(
 					"bg-input/30 transition-all duration-500 ease-in-out w-full",

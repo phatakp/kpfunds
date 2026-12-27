@@ -38,7 +38,12 @@ export function MemberItem({
 				className={"w-full justify-between py-6 rounded-none"}
 				modalTitle={`${committee} Balance Summary`}
 				modalContent={
-					<MemberDetails user={user} year={year} asOfDate={asOfDate} />
+					<MemberDetails
+						user={user}
+						committee={committee}
+						year={year}
+						asOfDate={asOfDate}
+					/>
 				}
 				modalContentClass="px-0 w-full max-w-full"
 			>

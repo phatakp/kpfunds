@@ -1,12 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { itemOptions } from "#/client/queries/txn.queries";
-import { NavigationForm } from "#/components/committee/navigation-form";
-import { Background } from "#/components/shared/background";
 import { TxnPageLoader } from "#/components/shared/loaders/txn-page-loader";
+import { YearSelect } from "#/components/shared/year-select";
 import { ItemList } from "#/components/txns/item-list";
 import { CartBtn } from "#/components/txns/txn-form/cart-btn";
 import { COMMITTEE, DONATION_TYPE } from "#/lib/constants";
-import { cn } from "#/lib/utils";
 import { isMemberActive } from "#/server/functions/users.fn";
 import type { Committee, DonationType } from "#/types/enums";
 
@@ -55,6 +53,7 @@ export const Route = createFileRoute("/$committee/$year/$donationType/")({
 function RouteComponent() {
 	const { committee, year, donationType } = Route.useParams();
 	const { isActiveMember } = Route.useRouteContext();
+	const navigate = useNavigate();
 
 	return (
 		<div className="flex flex-col gap-6">
@@ -67,7 +66,15 @@ function RouteComponent() {
 
 			<div className="mx-auto md:mx-0">
 				{isActiveMember && committee === COMMITTEE.CULTURAL && (
-					<NavigationForm committee={committee} year={year} />
+					<YearSelect
+						value={year.toString()}
+						setValue={(v) =>
+							navigate({
+								to: ".",
+								params: (old) => ({ ...old, year: Number(v) }),
+							})
+						}
+					/>
 				)}
 			</div>
 

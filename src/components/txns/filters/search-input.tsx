@@ -1,12 +1,7 @@
-import { Search, XIcon } from "lucide-react";
+import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTypedAppFormContext } from "#/components/ui/form/hooks";
-import {
-	InputGroup,
-	InputGroupAddon,
-	InputGroupButton,
-	InputGroupInput,
-} from "#/components/ui/input-group";
+import { TextInput } from "#/components/ui/inputs/text-input";
 import { cn } from "#/lib/utils";
 import { useTxnFilterFormContext } from "./txn-filter-context";
 
@@ -34,43 +29,15 @@ export function SearchInput() {
 	return (
 		<form.AppField name={"query"}>
 			{(field) => (
-				<div className="grid gap-0.5">
-					<InputGroup
-						className={cn(
-							"bg-input transition-all duration-500 ease-in-out w-full",
-						)}
-					>
-						<InputGroupAddon>
-							<Search />
-						</InputGroupAddon>
-						<InputGroupInput
-							placeholder={
-								"Search txns... e.g. A-401 or John Doe or description"
-							}
-							name={field.name}
-							value={q}
-							onBlur={field.handleBlur}
-							onChange={(e) => setQ(e.target.value)}
-							onFocus={(e) => e.target.select()}
-							className={cn("w-full text-sm h-12")}
-						/>
-						{field.state.value && (
-							<InputGroupAddon align="inline-end">
-								<InputGroupButton
-									variant={"secondary"}
-									aria-label="Clear"
-									title="Clear"
-									size="icon-xs"
-									onClick={() => {
-										field.setValue(undefined);
-									}}
-								>
-									<XIcon />
-								</InputGroupButton>
-							</InputGroupAddon>
-						)}
-					</InputGroup>
-				</div>
+				<TextInput
+					icon={<Search />}
+					placeholder={"Search txns... e.g. A-401 or John Doe or description"}
+					name={field.name}
+					value={q}
+					setValue={(v) => setQ(v?.toString())}
+					className={cn("w-full text-sm h-12")}
+					showClearBtn
+				/>
 			)}
 		</form.AppField>
 	);

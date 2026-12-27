@@ -31,6 +31,7 @@ import { TxnListItem } from "./txn-list-item";
 export function TxnList() {
 	const { auth } = Route.useRouteContext();
 	const [show, setShow] = useState(true);
+	const [open, setOpen] = useState("");
 	const options = useTxnFilterFormContext();
 	const form = useTypedAppFormContext({ ...options });
 	const formData = useSelector(form.store, (state) => ({ ...state.values }));
@@ -125,7 +126,12 @@ export function TxnList() {
 								key={txn.id}
 								className={cn("relative", "w-full shadow-sm rounded-none")}
 							>
-								<Accordion.Root type="single" collapsible>
+								<Accordion.Root
+									type="single"
+									collapsible
+									value={open}
+									onValueChange={() => setOpen(txn.id)}
+								>
 									<Accordion.Item value={txn.id}>
 										<Accordion.Trigger asChild>
 											<Button
@@ -157,6 +163,7 @@ export function TxnList() {
 																type={txn.txnType}
 																userId={auth.userId as string}
 																txn={txn}
+																isEditing={a.action === "edit"}
 															>
 																<TxnForm
 																	isViewOnly={a.action === "view"}

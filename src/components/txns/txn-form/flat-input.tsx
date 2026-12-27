@@ -32,7 +32,7 @@ export function FlatInput({ options, isDeleting }: Props) {
 				}}
 			>
 				{(field) => (
-					<field.SelectInput
+					<field.FormSelectInput
 						label="Donor Building"
 						entity="Building"
 						options={buildingOptions}
@@ -50,7 +50,7 @@ export function FlatInput({ options, isDeleting }: Props) {
 				}}
 			>
 				{(field) => (
-					<field.SelectInput
+					<field.FormSelectInput
 						label="Donor Flat"
 						entity="Flat"
 						options={flatOptions}

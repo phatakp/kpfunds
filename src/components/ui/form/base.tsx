@@ -81,10 +81,10 @@ export const FormInputBase = ({
 					<FieldLabel
 						htmlFor={field.name}
 						className={cn(
-							"transition-all duration-500 ease-in-out text-muted-foreground group-disabled:text-muted",
+							"transition-all duration-500 ease-in-out dark:text-muted-foreground",
 							" px-1 z-2 text-sm  group-focus:text-xs  group-focus:z-10",
 							"absolute -translate-y-1/2 left-3 -top-0.5 text-xs bg-card z-10 group-focus:-top-0.5 group-focus:bg-card",
-							props.disabled && "opacity-50",
+							props.disabled && "opacity-80 dark:text-muted",
 							labelClass,
 							hideLabel && "hidden",
 						)}

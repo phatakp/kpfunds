@@ -70,7 +70,7 @@ export function FilterInput({
 						>
 							<Filter className={cn(!field.state.value && "opacity-50")} />
 							{isDate && date
-								? format(date, "PP")
+								? format(date, "MMM-yyyy")
 								: curr?.value
 									? curr.label
 									: props.label}

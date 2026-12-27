@@ -1,14 +1,15 @@
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { AmountInput } from "./amount-input";
 import { BooleanInput } from "./boolean-input";
-import { DateInput } from "./date-input";
 import { FormErrorMap } from "./error-map";
 import { FilterInput } from "./filter-input";
 import { FlatNumberInput } from "./flat-number";
+import { FormDateInput } from "./form-date-input";
+import { FormDateRange } from "./form-date-range";
+import { FormSelectInput } from "./form-select-input";
+import { FormTextInput } from "./form-text-input";
 import { NumberInput } from "./number-input";
-import { SelectInput } from "./select-input";
 import { SubmitButton } from "./submit-button";
-import { TextInput } from "./text-input";
 
 const { fieldContext, formContext, useFieldContext, useFormContext } =
 	createFormHookContexts();
@@ -16,9 +17,10 @@ const { fieldContext, formContext, useFieldContext, useFormContext } =
 const { useAppForm, withFieldGroup, withForm, useTypedAppFormContext } =
 	createFormHook({
 		fieldComponents: {
-			TextInput,
-			SelectInput,
-			DateInput,
+			FormTextInput,
+			FormSelectInput,
+			FormDateInput,
+			FormDateRange,
 			AmountInput,
 			BooleanInput,
 			FilterInput,

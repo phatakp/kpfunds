@@ -29,7 +29,7 @@ export function DateSelect({ value, setValue }: Props) {
 	return (
 		<div className="flex items-center justify-between gap-2">
 			<span className="text-sm sm:text-base dark:text-muted-foreground text-foreground">
-				Show Balances as of date
+				Showing Balances as of date
 			</span>
 			<Popover onOpenChange={setOpen} open={open}>
 				<PopoverTrigger asChild>

@@ -219,6 +219,8 @@ export function maptoTxn(
 		donation: donationInput,
 		id,
 		toUserId,
+		isRecurring,
+		dateRange,
 		...input
 	} = data;
 
@@ -231,10 +233,38 @@ export function maptoTxn(
 		date: new Date(dt_str),
 		transferKey,
 		amountPaise:
-			to || input.txnType === TXN_TYPE.DONATION
+			(to && input.txnType === TXN_TYPE.TRANSFER) ||
+			input.txnType === TXN_TYPE.DONATION
 				? normalizeMoney(amount, true)
 				: normalizeMoney(amount, true, true),
 		description: getDescription(data, user, !!to),
+		createdAt: now,
+		updatedAt: now,
+		remarks: data.remarks ?? null,
+	};
+}
+
+export function maptoRecurringExpenseTxn(
+	data: z4.infer<typeof TxnFormSchema> & { loggedBy: string },
+	date: Date,
+	now: Date,
+) {
+	const {
+		amount,
+		donation: donationInput,
+		id,
+		toUserId,
+		isRecurring,
+		dateRange,
+		...input
+	} = data;
+
+	return {
+		...input,
+		description: input.description as string,
+		transferKey: null,
+		date,
+		amountPaise: normalizeMoney(amount, true, true),
 		createdAt: now,
 		updatedAt: now,
 		remarks: data.remarks ?? null,
@@ -322,12 +352,11 @@ export function getTxnFilterDefaultValues(committee: Committee, year: number) {
 		mine: false as boolean,
 		donationType: false as boolean,
 		page: 1,
-		date: undefined,
+		month: undefined,
 		txnType: undefined,
 		building: undefined,
 		userId: undefined,
 		query: undefined,
-		donationItemId: undefined,
 	};
 	return formOptions({
 		defaultValues,

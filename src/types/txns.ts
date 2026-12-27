@@ -41,8 +41,14 @@ export type TxnPage = PageMeta & {
 	items: FullTransaction[];
 };
 
+export type FullItem = DBDonationItem & {
+	bookings: (Pick<DBBooking, "id" | "amountPaise" | "quantity"> & {
+		donation: Pick<DBDonation, "isConfirmed" | "residentId">;
+	})[];
+};
+
 export type ItemPage = PageMeta & {
-	items: DBDonationItem[];
+	items: FullItem[];
 };
 
 export type TxnFilterFormOptions = ReturnType<typeof getTxnFilterDefaultValues>;

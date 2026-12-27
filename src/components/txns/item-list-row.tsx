@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, DotSquareIcon, ShoppingCartIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { DBDonationItem } from "#/db/schema";
 import { COMMITTEE } from "#/lib/constants";
@@ -11,25 +11,33 @@ import { successToast } from "@/components/ui/toast";
 
 type Props = {
 	item: DBDonationItem;
+	isActive: boolean;
 };
-export function ItemListRow({ item }: Props) {
+export function ItemListRow({ item, isActive }: Props) {
 	return (
 		<>
-			<div className="col-span-9 flex-col justify-center truncate gap-1">
+			<div className="col-span-1">
 				<AddtoCartBtn item={item}>
-					<div className="text-foreground flex items-center gap-3 capitalize truncate">
-						<ItemPrice item={item} />
-						<AvailableBadge item={item} />
-					</div>
-
-					<ItemDetails item={item} />
+					{((item.committee === COMMITTEE.CULTURAL && isActive) ||
+						item.committee === COMMITTEE.TEMPLE) &&
+					item.isAvailable ? (
+						<ShoppingCartIcon />
+					) : (
+						<DotSquareIcon />
+					)}
 				</AddtoCartBtn>
 			</div>
+			<div className="col-span-9 flex-col justify-center truncate gap-1">
+				<div className="text-foreground flex items-center gap-3 capitalize truncate">
+					<ItemPrice item={item} />
+					<AvailableBadge item={item} />
+				</div>
 
-			<div className="col-span-3 items-center justify-end gap-2">
-				<AddtoCartBtn item={item} className="flex-row justify-end items-center">
-					<ItemAmount item={item} />
-				</AddtoCartBtn>
+				<ItemDetails item={item} />
+			</div>
+
+			<div className="flex col-span-2 items-center justify-end gap-2">
+				<ItemAmount item={item} />
 			</div>
 		</>
 	);
@@ -59,6 +67,7 @@ function AddtoCartBtn({
 				"w-full justify-center items-start flex-col h-auto",
 				className,
 			)}
+			disabled={!item.isAvailable}
 			onClick={handleClick}
 		>
 			{children}
@@ -124,9 +133,9 @@ function ItemAmount({
 			<Amount
 				amount={normalizeMoney(available)}
 				containerClass={className}
-				className={cn("text-lg")}
+				className={cn("text-base")}
 			/>
-			<ChevronRight className="size-3.5 text-muted-foreground" />
+			<ChevronDown className="size-3.5 text-muted-foreground" />
 		</>
 	);
 }

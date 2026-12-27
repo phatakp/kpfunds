@@ -1,14 +1,16 @@
+import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { useCommitteeTotals } from "#/client/actions/txn.actions";
 import { useJoinMember } from "#/client/actions/users.actions";
 import { Amount } from "#/components/shared/amount";
+import { COMMITTEE, TXN_TYPE } from "#/lib/constants";
 import { cn, normalizeMoney } from "#/lib/utils";
 import { Route } from "#/routes/__root";
 import type { Committee } from "#/types/enums";
 import { BalanceCardLoader } from "@/components/shared/loaders/balance-card-loader";
 import { TxnButton } from "@/components/txns/txn-button";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
 	Card,
 	CardContent,
@@ -33,15 +35,41 @@ export function TotalBalance({
 	hideDetails = false,
 }: Props) {
 	const { auth } = Route.useRouteContext();
+	const isCultural = committee === COMMITTEE.CULTURAL;
 	const { data: totals = [], isLoading } = useCommitteeTotals(committee);
 	const { mutate: becomeMember } = useJoinMember();
-	const currYear = totals
-		.filter((t) => t.year === year)
+	let currYear: Record<string, any>[] = totals
+		.filter((t) => (isCultural ? t.year === year : t))
 		.sort((a, b) => (a.txnType > b.txnType ? 1 : -1));
+	if (!isCultural) {
+		const grp = Object.groupBy(
+			currYear,
+			(t) =>
+				`${t.committee}_${t.txnType}_${t.donationType}_${t.isAdditional}_${t.isExternal}`,
+		);
+		currYear = Object.entries(grp).map(([_, items]) => {
+			const item = items?.at(0);
+			return {
+				committee: item?.committee,
+				txnType: item?.txnType,
+				year: item?.year,
+				donationType: item?.donationType,
+				isAdditional: item?.isAdditional,
+				isExternal: item?.isExternal,
+				totalBalance: items?.reduce((acc, b) => acc + b.totalBalance, 0) ?? 0,
+			};
+		});
+	}
+
 	const otherYear = totals.filter((t) => t.year !== year);
+
 	const currYearBalance = currYear.reduce((acc, b) => acc + b.totalBalance, 0);
+	const totalDonations = currYear
+		.filter((t) => t.txnType === TXN_TYPE.DONATION)
+		.reduce((acc, b) => acc + b.totalBalance, 0);
 
 	const total = totals.reduce((acc, b) => acc + b.totalBalance, 0);
+
 	const grouped = Object.groupBy(otherYear, (t) => t.year);
 	const otherYearBalance = Object.entries(grouped)
 		.map(([key, items]) => ({
@@ -56,9 +84,11 @@ export function TotalBalance({
 		<Card className={cn("w-full card-bg", !hideDetails && "inverted")}>
 			<CardHeader>
 				<CardDescription
-					className={cn("title text-lg sm:text-xl text-background/80")}
+					className={cn(
+						"title capitalize text-lg sm:text-xl text-background/80",
+					)}
 				>
-					Current Committee Balance
+					Current {committee} Balance
 				</CardDescription>
 				<CardTitle>
 					<Amount
@@ -75,43 +105,62 @@ export function TotalBalance({
 					{isActiveMember && (
 						<div className="flex flex-col gap-2">
 							{currYear.map((t) => (
-								<div
-									className="flex items-center justify-between px-4"
-									key={`${t.txnType}-${t.donationType}`}
-								>
-									<span className="text-sm text-background capitalize ">{`${year} ${t.donationType ?? t.committee} ${t.txnType}s`}</span>
-									<Amount
-										amount={normalizeMoney(t.totalBalance)}
-										className="text-base text-background"
-										iconClass="text-background/70 size-3"
-									/>
-								</div>
+								<>
+									{t.txnType === TXN_TYPE.EXPENSE && (
+										<div className="flex items-center justify-between px-4 bg-input/50 py-1">
+											<span className="text-sm text-secondary-foreground capitalize">
+												{"Total Donations"}
+											</span>
+											<Amount
+												amount={normalizeMoney(totalDonations)}
+												className="text-base md:text-lg text-secondary-foreground"
+												iconClass="text-secondary-foreground size-3"
+											/>
+										</div>
+									)}
+									<div className="flex items-center justify-between px-4">
+										<span className="text-sm text-background/60 dark:text-muted capitalize font-semibold ">{`${isCultural ? year : !t.donationType && t.isAdditional ? "Additional" : t.isExternal ? "Other External" : t.donationType ? "" : t.txnType === TXN_TYPE.DONATION ? "Initial" : ""} ${t.donationType ? t.donationType : t.isExternal || t.isAdditional ? "" : t.committee} ${t.txnType}s`}</span>
+										<Amount
+											amount={normalizeMoney(Math.abs(t.totalBalance))}
+											className={cn(
+												"text-base md:text-lg",
+												t.totalBalance < 0
+													? "text-destructive"
+													: "text-success dark:text-muted/90",
+											)}
+											iconClass="text-background/70 size-3"
+										/>
+									</div>
+								</>
 							))}
 
-							<div className="flex items-center justify-between bg-input/50 px-4 py-2">
-								<span className="text-sm text-secondary-foreground capitalize">
-									{`${year} Balance`}
-								</span>
-								<Amount
-									amount={normalizeMoney(currYearBalance)}
-									className="text-base text-secondary-foreground"
-									iconClass="text-secondary-foreground size-3"
-								/>
-							</div>
-
-							{otherYearBalance.map((t) => (
-								<div
-									className="flex items-center justify-between px-4"
-									key={`${t.year}`}
-								>
-									<span className="text-sm text-background capitalize">{`${t.year} Balance`}</span>
+							{isCultural && (
+								<div className="flex items-center justify-between bg-input/50 px-4 py-1">
+									<span className="text-sm text-secondary-foreground capitalize">
+										{`${year} ${"Balance"}`}
+									</span>
 									<Amount
-										amount={normalizeMoney(t.totalBalance)}
-										className="text-base text-background"
-										iconClass="text-background/70 size-3"
+										amount={normalizeMoney(currYearBalance)}
+										className="text-base text-secondary-foreground"
+										iconClass="text-secondary-foreground size-3"
 									/>
 								</div>
-							))}
+							)}
+
+							{isCultural &&
+								otherYearBalance.map((t) => (
+									<div
+										className="flex items-center justify-between px-4"
+										key={`${t.year}`}
+									>
+										<span className="text-sm text-background capitalize">{`${t.year} Balance`}</span>
+										<Amount
+											amount={normalizeMoney(t.totalBalance)}
+											className="text-base text-background"
+											iconClass="text-background/70 size-3"
+										/>
+									</div>
+								))}
 						</div>
 					)}
 
@@ -134,7 +183,23 @@ export function TotalBalance({
 			)}
 			{isActiveMember && !hideDetails && (
 				<CardFooter>
-					<TxnButton variant={"secondary"} committee={committee} year={year} />
+					<div className="flex items-center gap-4">
+						<TxnButton
+							variant={"secondary"}
+							committee={committee}
+							year={year}
+						/>
+						<Link
+							to="/$committee/transactions"
+							params={{ committee }}
+							className={cn(
+								buttonVariants({ variant: "secondary" }),
+								"rounded-full",
+							)}
+						>
+							View Transactions
+						</Link>
+					</div>
 				</CardFooter>
 			)}
 		</Card>

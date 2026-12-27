@@ -1,8 +1,7 @@
-/** biome-ignore-all lint/a11y/useSemanticElements: <ignore> */
-import { Check, ChevronsUpDown, Plus, XIcon } from "lucide-react";
+import { Popover } from "@animate-ui/react/primitives/radix-ui";
+import { CheckIcon, ChevronsUpDown, Plus, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { SelectOption } from "#/types/common";
-import { Button } from "@/components/ui/button";
+import { Button } from "#/components/ui/button";
 import {
 	Command,
 	CommandEmpty,
@@ -11,44 +10,46 @@ import {
 	CommandItem,
 	CommandList,
 	CommandSeparator,
-} from "@/components/ui/command";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
-import { type FormBaseProps, FormInputBase } from "./base";
-import { DisabledInput } from "./disabled-input";
-import { useFieldContext } from "./hooks";
+} from "#/components/ui/command";
+import { cn } from "#/lib/utils";
+import type { SelectOption } from "#/types/common";
 
-type Props = FormBaseProps & {
+type Props = {
+	value: string | undefined;
+	setValue: (v: string | undefined) => void;
 	options: SelectOption[];
 	entity: string;
 	isSearchable?: boolean;
 	isCreatable?: boolean;
 	hideClear?: boolean;
+	disabled?: boolean;
 	onCreate?: () => void;
+	className?: string;
 };
 
 export const SelectInput = ({
+	value,
+	setValue,
 	options,
 	className,
 	isSearchable = false,
 	isCreatable = false,
 	hideClear = false,
+	disabled = false,
 	onCreate,
 	entity,
-	...props
 }: Props) => {
-	const field = useFieldContext<SelectOption["value"]>();
-	const curr = options.find((o) => o.value == field.state.value);
+	const curr = options.find((o) => o.value == value);
 	const [selected, setSelected] = useState<SelectOption | undefined>(undefined);
-	const display = curr ?? selected;
-
 	const [open, setOpen] = useState(false);
-
 	const [search, setSearch] = useState("");
+
+	useEffect(() => {
+		if (curr) setSelected(curr);
+	}, [curr]);
+
+	const display = curr ?? selected;
+	const showCommand = isSearchable || isCreatable;
 
 	const handleCreate = () => {
 		if (search && !options.find((i) => i.value === search)) {
@@ -59,46 +60,38 @@ export const SelectInput = ({
 		}
 	};
 
-	useEffect(() => {
-		if (curr) setSelected(curr);
-	}, [curr]);
-
-	if (props.disabled)
-		return <DisabledInput label={props.label} value={curr?.label} />;
-
 	return (
-		<FormInputBase {...props}>
-			<Popover onOpenChange={setOpen} open={open}>
-				<PopoverTrigger asChild>
-					<Button
-						aria-expanded={open}
-						className={cn(
-							"w-full capitalize bg-input/30",
-							"hover:bg-input/30",
-							open && "border-ring ring-[3px] ring-ring/50",
-							!display?.value
-								? "text-muted-foreground justify-end"
-								: "text-foreground justify-between",
-							props.disabled && "opacity-80",
-							className,
-						)}
-						variant="outline"
-						disabled={props.disabled}
-					>
-						{display?.value !== "" && display?.value !== undefined
-							? display.label
-							: ``}
+		<Popover.Root onOpenChange={setOpen} open={open}>
+			<Popover.Trigger asChild>
+				<Button
+					aria-expanded={open}
+					className={cn(
+						"w-full capitalize bg-input/30",
+						"hover:bg-input/30",
+						open && "border-ring ring-[3px] ring-ring/50",
+						!display?.value
+							? "text-muted-foreground justify-end"
+							: "text-foreground justify-between",
+						className,
+					)}
+					variant="outline"
+					disabled={disabled}
+				>
+					{display?.value !== "" && display?.value !== undefined
+						? display.label
+						: ``}
 
-						<ChevronsUpDown className="ml-2 size-4 shrink-0 text-muted-foreground" />
-					</Button>
-				</PopoverTrigger>
-				<PopoverContent className="w-full p-0 sm:min-w-75">
+					<ChevronsUpDown className="ml-2 size-4 shrink-0 text-muted-foreground" />
+				</Button>
+			</Popover.Trigger>
+			<Popover.Portal>
+				<Popover.Content className="w-full p-0 sm:min-w-75 z-99">
 					<Command>
-						{(isSearchable || isCreatable) && (
+						{showCommand && (
 							<CommandInput
 								onValueChange={(val: string) => {
 									setSearch(val);
-									field.setValue(val);
+									setValue(val);
 								}}
 								placeholder={`${isCreatable && options.length > 0 ? `Search or Add ${entity}` : options.length > 0 ? `Search ${entity}` : `Add ${entity}`}...`}
 								value={search}
@@ -106,7 +99,7 @@ export const SelectInput = ({
 						)}
 						<CommandList>
 							<CommandEmpty>
-								{isCreatable && !!search ? (
+								{showCommand && !!search ? (
 									<Button
 										className="w-full justify-start"
 										onClick={handleCreate}
@@ -123,7 +116,7 @@ export const SelectInput = ({
 									<CommandItem
 										className="text-destructive hover:text-destructive/80"
 										onSelect={() => {
-											field.setValue(undefined);
+											setValue(undefined);
 											setOpen(false);
 										}}
 										value={undefined}
@@ -141,12 +134,12 @@ export const SelectInput = ({
 										key={item.value}
 										className="capitalize"
 										onSelect={(currentValue) => {
-											field.setValue(currentValue);
+											setValue(currentValue);
 											setOpen(false);
 										}}
 										value={item.value}
 									>
-										<Check
+										<CheckIcon
 											className={cn(
 												"mr-2 size-4",
 												curr?.value === item.value
@@ -174,8 +167,8 @@ export const SelectInput = ({
 								)}
 						</CommandList>
 					</Command>
-				</PopoverContent>
-			</Popover>
-		</FormInputBase>
+				</Popover.Content>
+			</Popover.Portal>
+		</Popover.Root>
 	);
 };

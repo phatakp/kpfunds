@@ -17,6 +17,7 @@ export function TxnFilters({ className }: Props) {
 	const txnType = useSelector(form.store, (state) => state.values.txnType);
 	const committee = useSelector(form.store, (state) => state.values.committee);
 	const isDonation = txnType === TXN_TYPE.DONATION;
+	const isCultural = committee === COMMITTEE.CULTURAL;
 
 	// console.log(form.state.values);
 
@@ -42,8 +43,7 @@ export function TxnFilters({ className }: Props) {
 					"flex gap-0.5 md:gap-2 w-full flex-wrap md:flex-flex-nowrap md:w-fit",
 				)}
 			>
-				{(committee === COMMITTEE.CULTURAL ||
-					txnType === TXN_TYPE.DONATION) && (
+				{isCultural && (
 					<div className="w-fit">
 						<form.AppField
 							name={"year"}
@@ -66,6 +66,8 @@ export function TxnFilters({ className }: Props) {
 						listeners={{
 							onChange: () => {
 								form.setFieldValue("page", 1);
+								form.setFieldValue("donationType", false);
+								form.setFieldValue("query", undefined);
 							},
 						}}
 					>
@@ -120,14 +122,14 @@ export function TxnFilters({ className }: Props) {
 
 				<div className={cn("w-fit")}>
 					<form.AppField
-						name={"date"}
+						name={"month"}
 						listeners={{
 							onChange: () => {
 								form.setFieldValue("page", 1);
 							},
 						}}
 					>
-						{(field) => <field.FilterInput label="Date" isDate options={[]} />}
+						{(field) => <field.FilterInput label="Month" isDate options={[]} />}
 					</form.AppField>
 				</div>
 			</div>

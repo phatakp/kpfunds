@@ -1,6 +1,7 @@
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 import { useBuildingTotals } from "#/client/actions/txn.actions";
-import { normalizeMoney } from "#/lib/utils";
+import { COMMITTEE } from "#/lib/constants";
+import { cn, normalizeMoney } from "#/lib/utils";
 import { Route } from "#/routes/__root";
 import type { Committee } from "#/types/enums";
 import { Amount } from "@/components/shared/amount";
@@ -28,21 +29,47 @@ type Props = {
 
 export function DonationStats({ committee }: Props) {
 	const { config } = Route.useRouteContext();
-	const years = [config.activeYear, config.activeYear - 1];
+	const isCultural = committee === COMMITTEE.CULTURAL;
+	const years = [`${config.activeYear}`, `${config.activeYear - 1}`];
 	const { data: totals = [], isPending } = useBuildingTotals(committee);
-	type PivotedRow = { building: string } & Record<string, number | string>;
+	let stats: PivotedRow[] = [];
+	if (isCultural) {
+		const grp = Object.groupBy(totals, (i) => `${i.building}_${i.year}`);
+		stats = Object.entries(grp).map(([key, values]) => ({
+			building: key.split("_")[0],
+			year: key.split("_")[1],
+			total: values?.reduce((acc, b) => acc + b.total, 0) ?? 0,
+		}));
+	} else {
+		const grp = Object.groupBy(
+			totals,
+			(i) => `${i.building}_${i.isAdditional}`,
+		);
+		stats = Object.entries(grp).map(([key, values]) => ({
+			building: key.split("_")[0],
+			title: ["true", "1"].includes(key.split("_")[1])
+				? "Additional"
+				: "Initial",
+			total: values?.reduce((acc, b) => acc + b.total, 0) ?? 0,
+		}));
+	}
+
+	type PivotedRow = { building: string } & Record<string, string | number>;
 	type TChartConfig = { label: string; color: string };
 
 	const data = Object.values(
-		totals.reduce<Record<string, PivotedRow>>(
-			(acc, { building, year, total }) => {
+		stats.reduce<Record<string, PivotedRow>>(
+			(acc, { building, year, title, total }) => {
 				acc[building as string] ??= {
 					building: building as string,
-					[years[0]]: 0,
-					[years[1]]: 0,
+					[isCultural ? years[0] : "Additional"]: 0,
+					[isCultural ? years[1] : "Initial"]: 0,
 				};
-				if (years.includes(year)) {
-					acc[building as string][year] = normalizeMoney(total);
+				if (isCultural && years.includes(year.toString())) {
+					acc[building as string][`${year}`] = normalizeMoney(total as number);
+				}
+				if (!isCultural) {
+					acc[building as string][title] = normalizeMoney(total as number);
 				}
 				return acc;
 			},
@@ -50,7 +77,7 @@ export function DonationStats({ committee }: Props) {
 		),
 	);
 	const chartData = data.map((d) => ({ ...d }));
-	const keys = years.map(String);
+	const keys = isCultural ? years.map(String) : ["Additional", "Initial"];
 	const chartConfig = keys.reduce<Record<string, TChartConfig>>((acc, k, i) => {
 		acc[k] ??= { label: "", color: "" };
 		acc[k].label = k;
@@ -58,11 +85,27 @@ export function DonationStats({ committee }: Props) {
 		return acc;
 	}, {}) satisfies ChartConfig;
 
+	const totalKeys = keys.map((k) => ({
+		[k]: chartData.reduce((acc, b) => acc + (b[k] as number), 0),
+	}));
+
+	const totalRows = [
+		...chartData,
+		{
+			building: "Total",
+			...totalKeys.reduce((acc, b) => ({ ...acc, ...b }), {}),
+		},
+	];
+
 	return (
 		<Card className="w-full">
 			<CardHeader>
 				<CardTitle className="title text-xl">Donation Stats</CardTitle>
-				<CardDescription>Last 2 years</CardDescription>
+				<CardDescription>
+					{isCultural
+						? "Annual Donations (Last 2 years)"
+						: "All time donations"}
+				</CardDescription>
 			</CardHeader>
 			<CardContent>
 				{isPending ? (
@@ -107,17 +150,25 @@ export function DonationStats({ committee }: Props) {
 							</span>
 						))}
 					</div>
-					{chartData.map((d) => (
+					{totalRows.map((d, i) => (
 						<div
 							key={d.building}
-							className="grid items-center grid-cols-3 gap-4 text-sm w-full px-4 border-b pb-2"
+							className={cn(
+								"grid items-center grid-cols-3 gap-4 text-sm w-full px-4 border-b pb-2",
+								i === totalRows.length - 1 &&
+									"bg-secondary text-secondary-foreground text-base pt-2",
+							)}
 						>
 							<span>{d.building}</span>
 							{keys.map((k) => (
 								<Amount
 									key={k}
 									amount={Number(d[`${k}`])}
-									className="text-sm md:text-base font-normal"
+									className={cn(
+										"text-sm md:text-base font-normal",
+										i === totalRows.length - 1 &&
+											"text-base md:text-lg font-semibold",
+									)}
 									iconClass="size-3"
 								/>
 							))}
