@@ -41,6 +41,22 @@ export function TxnForm({
 		form.store,
 		(state) => !!state.values.isRecurring,
 	);
+	const isAdditional = useSelector(
+		form.store,
+		(state) => !!state.values.donation.isAdditional,
+	);
+	const isExternal = useSelector(
+		form.store,
+		(state) => !!state.values.donation.isExternal,
+	);
+	const isSelfFunded = useSelector(
+		form.store,
+		(state) => !!state.values.isSelfFunded,
+	);
+	const isCashTxn = useSelector(
+		form.store,
+		(state) => !!state.values.isCashTxn,
+	);
 
 	const { mutate: deleteTxn } = useDeleteTxn();
 	const clrCart = useCart((state) => state.clearCart);
@@ -150,7 +166,7 @@ export function TxnForm({
 						)}
 					>
 						{isExpense &&
-							(isDisabled ? (
+							(isDisabled && isSelfFunded ? (
 								<Badge variant="default">Self Funded</Badge>
 							) : (
 								<form.AppField name={"isSelfFunded"}>
@@ -165,7 +181,7 @@ export function TxnForm({
 							))}
 						{isDonation &&
 							!isItemized &&
-							(isDisabled ? (
+							(isDisabled && isAdditional ? (
 								<Badge variant="success">Additional Donation</Badge>
 							) : (
 								<form.AppField name={"donation.isAdditional"}>
@@ -185,22 +201,21 @@ export function TxnForm({
 								isDisabled && "flex-row gap-4 items-center",
 							)}
 						>
-							{isDonation &&
-								(isDisabled || isEditing ? (
-									<Badge variant="success">External Donation</Badge>
-								) : (
-									<form.AppField name={"donation.isExternal"}>
-										{(field) => (
-											<field.BooleanInput
-												label="External donation?"
-												description="Not from individual resident"
-												descClass="text-xs"
-											/>
-										)}
-									</form.AppField>
-								))}
+							{isDonation && isExternal && (isDisabled || isEditing) ? (
+								<Badge variant="success">External Donation</Badge>
+							) : (
+								<form.AppField name={"donation.isExternal"}>
+									{(field) => (
+										<field.BooleanInput
+											label="External donation?"
+											description="Not from individual resident"
+											descClass="text-xs"
+										/>
+									)}
+								</form.AppField>
+							)}
 
-							{isDisabled ? (
+							{isDisabled && isCashTxn ? (
 								<Badge variant={"destructive"}>Cash Txn</Badge>
 							) : (
 								<form.AppField name={"isCashTxn"}>

@@ -3,22 +3,23 @@
 import { format, parse } from "date-fns";
 import { Check, Filter, SquareDashed, XIcon } from "lucide-react";
 import { useState } from "react";
+import { Route } from "#/routes/__root";
 import type { SelectOption } from "#/types/common";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import {
 	Command,
 	CommandGroup,
 	CommandItem,
 	CommandList,
 } from "@/components/ui/command";
+import { SelectInput } from "@/components/ui/inputs/select-input";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
-import { cn, isValidDate } from "@/lib/utils";
-import { ButtonGroup } from "../button-group";
-import { Calendar } from "../calendar";
+import { cn } from "@/lib/utils";
 import { type FormBaseProps, FormInputBase } from "./base";
 import { useFieldContext } from "./hooks";
 
@@ -28,6 +29,21 @@ type Props = FormBaseProps & {
 	isDate?: boolean;
 };
 
+const MONTHS = [
+	"Jan",
+	"Feb",
+	"Mar",
+	"Apr",
+	"May",
+	"Jun",
+	"Jul",
+	"Aug",
+	"Sep",
+	"Oct",
+	"Nov",
+	"Dec",
+];
+
 export function FilterInput({
 	options,
 	isLoading = false,
@@ -36,15 +52,35 @@ export function FilterInput({
 	className,
 	...props
 }: Props) {
+	const { config } = Route.useRouteContext();
+	const years = Array.from({ length: 5 }, (_, i) => config.activeYear - i)
+		.filter((y) => y >= 2025)
+		.map((c) => ({ label: c.toString(), value: c.toString() }));
+	const months = Array.from({ length: 12 }, (_, i) => i)
+		.map((c) => ({
+			label: MONTHS[c],
+			value: c.toString(),
+		}))
+		.sort((a, b) => Number(a.value) - Number(b.value));
+
 	const field = useFieldContext<string | undefined>();
 	const curr = options.find((o) => o.value == field.state.value);
 
 	const [date, setDate] = useState<Date | undefined>(
-		field.state.value && field.state.value.length === 10
+		isDate && field.state.value && field.state.value.length === 10
 			? parse(field.state.value, "yyyy-MM-dd", new Date())
 			: undefined,
 	);
-	const [month, setMonth] = useState<Date | undefined>(date);
+	const [year, setYear] = useState<number | undefined>(
+		isDate && field.state.value && field.state.value.length === 10
+			? Number(field.state.value.split("-")[0])
+			: undefined,
+	);
+	const [month, setMonth] = useState<number | undefined>(
+		isDate && field.state.value && field.state.value.length === 10
+			? Number(field.state.value.split("-")[1])
+			: undefined,
+	);
 
 	const [open, setOpen] = useState(false);
 
@@ -81,8 +117,12 @@ export function FilterInput({
 								size={"icon-sm"}
 								onClick={() => {
 									field.setValue(undefined);
-									setDate(undefined);
-									setMonth(undefined);
+									if (isDate) {
+										setDate(undefined);
+										setMonth(undefined);
+										setYear(undefined);
+									}
+									setOpen(false);
 								}}
 							>
 								<XIcon className="" />
@@ -92,27 +132,51 @@ export function FilterInput({
 				</PopoverTrigger>
 				{isDate ? (
 					<PopoverContent
-						className="w-auto overflow-hidden p-0 z-999"
+						className="w-auto overflow-hidden p-0 z-2"
 						align="end"
 						alignOffset={-8}
 						sideOffset={10}
 					>
-						<Calendar
-							mode="single"
-							selected={date}
-							captionLayout="dropdown"
-							month={month}
-							onMonthChange={setMonth}
-							onSelect={(date) => {
-								if (isValidDate(date)) {
-									setDate(date);
-									setMonth(date);
-									field.setValue(format(date as Date, "yyyy-MM-dd"));
-								}
-
-								setOpen(false);
-							}}
-						/>
+						<div className="flex flex-col gap-4">
+							<div className="flex">
+								<SelectInput
+									label="Month"
+									value={month?.toString()}
+									setValue={(v) => {
+										setMonth(v ? Number(v) : undefined);
+									}}
+									entity=""
+									options={months}
+									className="w-fit"
+									hideClear
+								/>
+								<SelectInput
+									label="Year"
+									value={year?.toString()}
+									setValue={(v) => {
+										setYear(v ? Number(v) : undefined);
+									}}
+									entity=""
+									options={years}
+									className="w-fit"
+									hideClear
+								/>
+							</div>
+							<Button
+								type="button"
+								size={"sm"}
+								onClick={() => {
+									if (month && year)
+										field.setValue(
+											format(new Date(year, month, 1), "yyyy-MM-dd"),
+										);
+									setOpen(false);
+								}}
+								disabled={!month || !year}
+							>
+								Submit
+							</Button>
+						</div>
 					</PopoverContent>
 				) : (
 					<PopoverContent className="w-full p-0">

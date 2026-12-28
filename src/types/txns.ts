@@ -14,10 +14,10 @@ import type {
 	TxnFormSchema,
 } from "#/integrations/zod/txn.schema";
 import type { getTxnFilterDefaultValues } from "#/lib/utils";
-import type { getMemberTotal } from "#/server/functions/txns.fn";
+import type { getCommitteeTotal } from "#/server/functions/txns.fn";
 import type { PageMeta } from "./common";
 
-export type UserBalance = Awaited<ReturnType<typeof getMemberTotal>>[number];
+export type Balance = Awaited<ReturnType<typeof getCommitteeTotal>>[number];
 export type BookingWithItem = Pick<
 	DBBooking,
 	"id" | "quantity" | "amountPaise"

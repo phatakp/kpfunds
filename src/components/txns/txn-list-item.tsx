@@ -29,6 +29,7 @@ export function TxnListItem({ txn }: Props) {
 					<TxnDate txn={txn} />
 					<TxnCashBadge txn={txn} />
 					<TxnAdditionalBadge txn={txn} />
+					<TxnExternalBadge txn={txn} />
 					<TxnSelfFundBadge txn={txn} />
 					<TxnDonationTypeBadge txn={txn} />
 				</div>
@@ -53,6 +54,7 @@ export function TxnListItem({ txn }: Props) {
 					<TxnCashBadge txn={txn} showAll />
 					<TxnSelfFundBadge txn={txn} />
 					<TxnAdditionalBadge txn={txn} />
+					<TxnExternalBadge txn={txn} />
 					<TxnDonationTypeBadge txn={txn} />
 				</div>
 
@@ -147,6 +149,16 @@ function TxnAdditionalBadge({ txn }: { txn: FullTransaction }) {
 	return (
 		<Badge className="rounded-sm" variant={"success"}>
 			Additional
+		</Badge>
+	);
+}
+
+function TxnExternalBadge({ txn }: { txn: FullTransaction }) {
+	if (!txn.donation?.isExternal) return null;
+
+	return (
+		<Badge className="rounded-sm" variant={"success"}>
+			External
 		</Badge>
 	);
 }

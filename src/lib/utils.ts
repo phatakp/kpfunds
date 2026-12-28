@@ -344,20 +344,25 @@ export function maptoUpdateTxn(
 				: (data.description ?? null),
 	};
 }
-
-export function getTxnFilterDefaultValues(committee: Committee, year: number) {
-	const defaultValues: TxnFilterFormValues = {
+export function defaultTxnFilters(committee: Committee, year: number) {
+	return {
 		committee,
 		year,
 		mine: false as boolean,
 		donationType: false as boolean,
+		isExternal: false as boolean,
+		isAdditional: false as boolean,
+		showInitial: false as boolean,
 		page: 1,
 		month: undefined,
 		txnType: undefined,
 		building: undefined,
 		userId: undefined,
 		query: undefined,
-	};
+	} as TxnFilterFormValues;
+}
+export function getTxnFilterDefaultValues(committee: Committee, year: number) {
+	const defaultValues = defaultTxnFilters(committee, year);
 	return formOptions({
 		defaultValues,
 	});

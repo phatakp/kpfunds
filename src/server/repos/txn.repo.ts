@@ -18,9 +18,13 @@ import {
 	or,
 	type SQL,
 	sql,
-	sum,
 } from "drizzle-orm";
-import { alias, unionAll } from "drizzle-orm/sqlite-core";
+import {
+	alias,
+	type SelectedFields,
+	type SQLiteColumn,
+	unionAll,
+} from "drizzle-orm/sqlite-core";
 import type z4 from "zod/v4";
 import {
 	type DBBooking,
@@ -36,8 +40,15 @@ import {
 	users,
 } from "#/db/schema";
 import type { ItemFilterSchema } from "#/integrations/zod/txn.schema";
-import { COMMITTEE, DONATION_TYPE, PAGE_SIZE, TXN_TYPE } from "#/lib/constants";
+import {
+	COMMITTEE,
+	DONATION_FILTER,
+	DONATION_TYPE,
+	PAGE_SIZE,
+	TXN_TYPE,
+} from "#/lib/constants";
 import type { DbConnection } from "#/types/common";
+import type { Building, Committee } from "#/types/enums";
 import type {
 	BookingWithItem,
 	FullTransaction,
@@ -45,53 +56,156 @@ import type {
 	TxnFilterFormValues,
 	TxnPage,
 } from "#/types/txns";
-import { ConfigRepo } from "./config.repo";
+
+type GroupOption = "committee" | "member" | "building";
+type RequiredSelectedFields<T> = {
+	[K in keyof T]-?: Exclude<T[K], undefined>;
+};
+
+export function getSubqueryColumns<
+	T extends { _: { selectedFields: Partial<SelectedFields> } },
+>(sq: T): RequiredSelectedFields<T["_"]["selectedFields"]> {
+	return sq._.selectedFields as RequiredSelectedFields<
+		T["_"]["selectedFields"]
+	>;
+}
 
 export class TxnRepo {
 	toUserTxns = alias(transactions, "to_user_txns");
 
-	buildLedgerCte(tx: DbConnection, asOfDate?: Date) {
-		const txns = tx
+	buildLedgerCte(
+		tx: DbConnection,
+		option: GroupOption,
+		committee: Committee,
+		asOfDate?: Date,
+	) {
+		const groupCols: (SQLiteColumn | SQL)[] = [];
+		if (option === "building") {
+			groupCols.push(flats.building);
+		}
+		if (option === "member") {
+			groupCols.push(users.id);
+			groupCols.push(users.name);
+			groupCols.push(users.flatId);
+		}
+		if (committee === COMMITTEE.CULTURAL) groupCols.push(transactions.year);
+
+		const whereClause = and(
+			eq(transactions.committee, committee),
+			eq(transactions.isSelfFunded, false),
+			asOfDate ? lte(transactions.date, asOfDate) : undefined,
+			option === "building"
+				? eq(transactions.txnType, TXN_TYPE.DONATION)
+				: undefined,
+			option === "building" ? not(isNull(flats.building)) : undefined,
+			option === "building" ? isNull(donations.type) : undefined,
+		);
+
+		let query = tx
 			.select({
-				userId: users.id,
-				name: users.name,
-				flat: users.flatId,
-				committee: transactions.committee,
-				txnType: transactions.txnType,
-				year: transactions.year,
-				donationType: donations.type,
-				building: flats.building,
-				isAdditional: donations.isAdditional,
-				isExternal: donations.isExternal,
-				totalBalance: sql<number>`coalesce(sum(transactions.amount),0)`.as(
-					"total_balance",
-				),
+				...(committee === COMMITTEE.CULTURAL && { year: transactions.year }),
+				...(option === "building" && { building: flats.building }),
+				...(option === "member" && {
+					userId: users.id,
+					name: users.name,
+					flat: users.flatId,
+				}),
+				totalBalance:
+					sql<number>`coalesce(sum(${transactions.amountPaise}), 0)`.as(
+						"total_balance",
+					),
+
+				totalDonations:
+					sql<number>`coalesce(sum(case when ${transactions.txnType} = ${TXN_TYPE.DONATION} then ${transactions.amountPaise} else 0 end), 0)`.as(
+						"total_donations",
+					),
+				totalExpenses:
+					sql<number>`coalesce(sum(case when ${transactions.txnType} = ${TXN_TYPE.EXPENSE} then ${transactions.amountPaise} else 0 end), 0)`.as(
+						"total_expenses",
+					),
+				totalTransfers:
+					sql<number>`coalesce(sum(case when ${transactions.txnType} = ${TXN_TYPE.TRANSFER} then ${transactions.amountPaise} else 0 end), 0)`.as(
+						"total_transfers",
+					),
+				totalAdditional:
+					sql<number>`coalesce(sum(case when ${donations.isAdditional} = true then ${transactions.amountPaise} else 0 end), 0)`.as(
+						"total_additional",
+					),
+				totalExternal:
+					sql<number>`coalesce(sum(case when ${donations.isExternal} = true then ${transactions.amountPaise} else 0 end), 0)`.as(
+						"total_external",
+					),
+				totalItems:
+					sql<number>`coalesce(sum(case when ${donations.type} is null then 0 else ${transactions.amountPaise} end), 0)`.as(
+						"total_items",
+					),
 			})
 			.from(transactions)
 			.innerJoin(users, eq(users.id, transactions.userId))
 			.leftJoin(donations, eq(donations.txnId, transactions.id))
 			.leftJoin(residents, eq(donations.residentId, residents.id))
 			.leftJoin(flats, eq(residents.flatId, flats.id))
-			.where(
-				and(
-					eq(transactions.isSelfFunded, false),
-					asOfDate ? lte(transactions.date, asOfDate) : undefined,
-				),
+			.where(whereClause)
+			.orderBy((s) =>
+				committee === COMMITTEE.CULTURAL
+					? desc(transactions.year)
+					: desc(s.totalBalance),
 			)
-			.groupBy(
-				users.id,
-				users.name,
-				users.flatId,
-				transactions.committee,
-				transactions.txnType,
-				transactions.year,
-				donations.type,
-				flats.building,
-				donations.isAdditional,
-				donations.isExternal,
-			);
+			.$dynamic();
 
-		return tx.$with("ledger").as(txns);
+		if (groupCols.length > 0) query = query.groupBy(...groupCols);
+
+		return tx.$with("ledger").as(query);
+	}
+
+	async committeeTotals(tx: DbConnection, data: Pick<DBTxn, "committee">) {
+		const ledger = this.buildLedgerCte(tx, "committee", data.committee);
+		return await tx
+			.with(ledger)
+			.select({
+				...getSubqueryColumns(ledger),
+				totalInitial:
+					sql<number>`${ledger.totalDonations}- ${ledger.totalAdditional}- ${ledger.totalExternal} - ${ledger.totalItems}`.as(
+						"total_initial",
+					),
+			})
+			.from(ledger);
+	}
+
+	async memberTotals(
+		tx: DbConnection,
+		data: Pick<DBTxn, "committee"> & { asOfDate?: Date },
+	) {
+		const ledger = this.buildLedgerCte(
+			tx,
+			"member",
+			data.committee,
+			data.asOfDate,
+		);
+		return await tx
+			.with(ledger)
+			.select({
+				...getSubqueryColumns(ledger),
+				totalInitial:
+					sql<number>`${ledger.totalDonations}- ${ledger.totalAdditional}- ${ledger.totalExternal} - ${ledger.totalItems}`.as(
+						"total_initial",
+					),
+			})
+			.from(ledger);
+	}
+
+	async buildingTotals(tx: DbConnection, data: Pick<DBTxn, "committee">) {
+		const ledger = this.buildLedgerCte(tx, "building", data.committee);
+		return await tx
+			.with(ledger)
+			.select({
+				...getSubqueryColumns(ledger),
+				totalInitial:
+					sql<number>`${ledger.totalDonations}- ${ledger.totalAdditional}- ${ledger.totalExternal} - ${ledger.totalItems}`.as(
+						"total_initial",
+					),
+			})
+			.from(ledger);
 	}
 
 	buildBaseDonations(tx: DbConnection, data: TxnFilterFormValues) {
@@ -204,90 +318,6 @@ export class TxnRepo {
 		return tx.$with("transfer_links").as(unionAll(debitRows, creditRows));
 	}
 
-	async committeeTotals(tx: DbConnection, data: Pick<DBTxn, "committee">) {
-		const ledger = this.buildLedgerCte(tx);
-		return await tx
-			.with(ledger)
-			.select({
-				committee: ledger.committee,
-				txnType: ledger.txnType,
-				year: ledger.year,
-				donationType: ledger.donationType,
-				isAdditional: ledger.isAdditional,
-				isExternal: ledger.isExternal,
-				totalBalance: sum(ledger.totalBalance).mapWith(Number),
-			})
-			.from(ledger)
-			.where(and(eq(ledger.committee, data.committee)))
-			.groupBy(
-				ledger.committee,
-				ledger.txnType,
-				ledger.year,
-				ledger.donationType,
-				ledger.isAdditional,
-				ledger.isExternal,
-			)
-			.having((s) => not(eq(s.totalBalance, 0)));
-	}
-
-	async memberTotals(
-		tx: DbConnection,
-		data: Pick<DBTxn, "committee"> & { asOfDate?: Date },
-	) {
-		const ledger = this.buildLedgerCte(tx, data.asOfDate);
-		return await tx
-			.with(ledger)
-			.select({
-				userId: ledger.userId,
-				name: ledger.name,
-				flat: ledger.flat,
-				committee: ledger.committee,
-				txnType: ledger.txnType,
-				year: ledger.year,
-				donationType: ledger.donationType,
-				isAdditional: ledger.isAdditional,
-				isExternal: ledger.isExternal,
-				totalBalance: sum(ledger.totalBalance).mapWith(Number),
-			})
-			.from(ledger)
-			.where(and(eq(ledger.committee, data.committee)))
-			.groupBy(
-				ledger.userId,
-				ledger.name,
-				ledger.flat,
-				ledger.committee,
-				ledger.txnType,
-				ledger.year,
-				ledger.donationType,
-				ledger.isAdditional,
-				ledger.isExternal,
-			);
-	}
-
-	async buildingTotals(tx: DbConnection, data: Pick<DBTxn, "committee">) {
-		const ledger = this.buildLedgerCte(tx);
-		const config = await new ConfigRepo().getConfigValues(tx);
-		return await tx
-			.with(ledger)
-			.select({
-				building: ledger.building,
-				year: ledger.year,
-				isAdditional: ledger.isAdditional,
-				total: sum(ledger.totalBalance).mapWith(Number),
-			})
-			.from(ledger)
-			.where(
-				and(
-					eq(ledger.committee, data.committee),
-					eq(ledger.txnType, TXN_TYPE.DONATION),
-					not(isNull(ledger.building)),
-					gte(ledger.year, config.activeYear - 1),
-					isNull(ledger.donationType),
-				),
-			)
-			.groupBy(ledger.building, ledger.year, ledger.isAdditional);
-	}
-
 	async getTransactions(tx: DbConnection, filters: TxnFilterFormValues) {
 		try {
 			const bookingsByDonation = this.buildBaseDonations(tx, filters);
@@ -334,14 +364,31 @@ export class TxnRepo {
 						)
 					: undefined,
 				filters.building && filters.txnType === TXN_TYPE.DONATION
-					? eq(flats.building, filters.building)
+					? eq(flats.building, filters.building as Building)
 					: undefined,
-				filters.donationType && filters.txnType === TXN_TYPE.DONATION
+				filters.donation === DONATION_FILTER.ITEMS &&
+					filters.txnType === TXN_TYPE.DONATION
 					? eq(
 							donations.type,
 							filters.committee === COMMITTEE.CULTURAL
 								? DONATION_TYPE.ANNADAAN
 								: DONATION_TYPE.ITEMS,
+						)
+					: undefined,
+				filters.donation === DONATION_FILTER.EXTERNAL &&
+					filters.txnType === TXN_TYPE.DONATION
+					? eq(donations.isExternal, true)
+					: undefined,
+				filters.donation === DONATION_FILTER.ADDITIONAL &&
+					filters.txnType === TXN_TYPE.DONATION
+					? eq(donations.isAdditional, true)
+					: undefined,
+				filters.donation === DONATION_FILTER.INITIAL &&
+					filters.txnType === TXN_TYPE.DONATION
+					? and(
+							isNull(donations.type),
+							eq(donations.isAdditional, false),
+							eq(donations.isExternal, false),
 						)
 					: undefined,
 				filters.mine && userId
@@ -742,23 +789,15 @@ export class TxnRepo {
 		return true;
 	}
 
-	async insertDonation(tx: DbConnection, data: DBDonation) {
+	async upsertDonation(tx: DbConnection, data: DBDonation) {
+		const { txnId, ...values } = data;
 		return await tx
 			.insert(donations)
 			.values({ ...data })
-			.returning()
-			.get();
-	}
-
-	async updateDonation(
-		tx: DbConnection,
-		data: Omit<DBDonation, "type" | "isExternal">,
-	) {
-		const { txnId, ...values } = data;
-		return await tx
-			.update(donations)
-			.set(values)
-			.where(eq(donations.txnId, txnId))
+			.onConflictDoUpdate({
+				target: donations.txnId,
+				set: { ...values },
+			})
 			.returning()
 			.get();
 	}

@@ -4,6 +4,7 @@ import { COMMITTEE } from "#/lib/constants";
 import { cn, normalizeMoney } from "#/lib/utils";
 import { Route } from "#/routes/__root";
 import type { Committee } from "#/types/enums";
+import type { Balance } from "#/types/txns";
 import { Amount } from "@/components/shared/amount";
 import {
 	Card,
@@ -27,56 +28,41 @@ type Props = {
 	year: number;
 };
 
+type PivotedRow = { building: string } & Record<string, number | string>;
+type TChartConfig = { label: string; color: string };
+
 export function DonationStats({ committee }: Props) {
 	const { config } = Route.useRouteContext();
 	const isCultural = committee === COMMITTEE.CULTURAL;
-	const years = [`${config.activeYear}`, `${config.activeYear - 1}`];
-	const { data: totals = [], isPending } = useBuildingTotals(committee);
-	let stats: PivotedRow[] = [];
+	const years = [config.activeYear, config.activeYear - 1];
+	const { data: totals = [], isLoading } = useBuildingTotals(committee);
+
+	let chartData: PivotedRow[] = totals
+		.map((t) => ({
+			building: t.building as unknown as string,
+			["Additional"]: normalizeMoney(t.totalAdditional),
+			["Initial"]: normalizeMoney(t.totalInitial),
+		}))
+		.sort((a, b) => (a.building > b.building ? 1 : -1));
+
 	if (isCultural) {
-		const grp = Object.groupBy(totals, (i) => `${i.building}_${i.year}`);
-		stats = Object.entries(grp).map(([key, values]) => ({
-			building: key.split("_")[0],
-			year: key.split("_")[1],
-			total: values?.reduce((acc, b) => acc + b.total, 0) ?? 0,
-		}));
-	} else {
-		const grp = Object.groupBy(
-			totals,
-			(i) => `${i.building}_${i.isAdditional}`,
+		const grouped = Object.groupBy(
+			totals.filter((t) => years.includes(t.year as unknown as number)),
+			(t) => `${t.building}`,
 		);
-		stats = Object.entries(grp).map(([key, values]) => ({
-			building: key.split("_")[0],
-			title: ["true", "1"].includes(key.split("_")[1])
-				? "Additional"
-				: "Initial",
-			total: values?.reduce((acc, b) => acc + b.total, 0) ?? 0,
-		}));
+		chartData = Object.entries(grouped)
+			.map(([key, items]) => {
+				const item0 = (items as Balance[]).find((i) => i.year === years[0]);
+				const item1 = (items as Balance[]).find((i) => i.year === years[1]);
+				return {
+					building: key,
+					[years[0]]: item0 ? normalizeMoney(item0.totalInitial) : 0,
+					[years[1]]: item1 ? normalizeMoney(item1.totalInitial) : 0,
+				};
+			})
+			.sort((a, b) => (a.building > b.building ? 1 : -1));
 	}
 
-	type PivotedRow = { building: string } & Record<string, string | number>;
-	type TChartConfig = { label: string; color: string };
-
-	const data = Object.values(
-		stats.reduce<Record<string, PivotedRow>>(
-			(acc, { building, year, title, total }) => {
-				acc[building as string] ??= {
-					building: building as string,
-					[isCultural ? years[0] : "Additional"]: 0,
-					[isCultural ? years[1] : "Initial"]: 0,
-				};
-				if (isCultural && years.includes(year.toString())) {
-					acc[building as string][`${year}`] = normalizeMoney(total as number);
-				}
-				if (!isCultural) {
-					acc[building as string][title] = normalizeMoney(total as number);
-				}
-				return acc;
-			},
-			{},
-		),
-	);
-	const chartData = data.map((d) => ({ ...d }));
 	const keys = isCultural ? years.map(String) : ["Additional", "Initial"];
 	const chartConfig = keys.reduce<Record<string, TChartConfig>>((acc, k, i) => {
 		acc[k] ??= { label: "", color: "" };
@@ -85,17 +71,29 @@ export function DonationStats({ committee }: Props) {
 		return acc;
 	}, {}) satisfies ChartConfig;
 
-	const totalKeys = keys.map((k) => ({
-		[k]: chartData.reduce((acc, b) => acc + (b[k] as number), 0),
-	}));
-
-	const totalRows = [
-		...chartData,
-		{
-			building: "Total",
-			...totalKeys.reduce((acc, b) => ({ ...acc, ...b }), {}),
-		},
-	];
+	const totalList = isCultural
+		? chartData.concat({
+				building: "Total",
+				[years[0]]: normalizeMoney(
+					totals
+						.filter((t) => t.year === years[0])
+						.reduce((acc, b) => acc + b.totalInitial, 0),
+				),
+				[years[1]]: normalizeMoney(
+					totals
+						.filter((t) => t.year === years[1])
+						.reduce((acc, b) => acc + b.totalInitial, 0),
+				),
+			})
+		: chartData.concat({
+				building: "Total",
+				["Additional"]: normalizeMoney(
+					totals.reduce((acc, b) => acc + b.totalAdditional, 0),
+				),
+				["Initial"]: normalizeMoney(
+					totals.reduce((acc, b) => acc + b.totalInitial, 0),
+				),
+			});
 
 	return (
 		<Card className="w-full">
@@ -108,7 +106,7 @@ export function DonationStats({ committee }: Props) {
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
-				{isPending ? (
+				{isLoading ? (
 					<p className="text-sm text-muted-foreground">
 						Loading donation stats...
 					</p>
@@ -150,13 +148,13 @@ export function DonationStats({ committee }: Props) {
 							</span>
 						))}
 					</div>
-					{totalRows.map((d, i) => (
+					{totalList.map((d, i) => (
 						<div
 							key={d.building}
 							className={cn(
 								"grid items-center grid-cols-3 gap-4 text-sm w-full px-4 border-b pb-2",
-								i === totalRows.length - 1 &&
-									"bg-secondary text-secondary-foreground text-base pt-2",
+								i === totalList.length - 1 &&
+									"bg-secondary text-secondary-foreground text-base pt-2 -mt-2",
 							)}
 						>
 							<span>{d.building}</span>
@@ -166,7 +164,7 @@ export function DonationStats({ committee }: Props) {
 									amount={Number(d[`${k}`])}
 									className={cn(
 										"text-sm md:text-base font-normal",
-										i === totalRows.length - 1 &&
+										i === totalList.length - 1 &&
 											"text-base md:text-lg font-semibold",
 									)}
 									iconClass="size-3"

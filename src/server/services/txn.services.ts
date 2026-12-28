@@ -236,7 +236,7 @@ export class TxnService {
 						maptoTxn(data, user, transferKey, now, true),
 					);
 					if (txn.txnType === TXN_TYPE.DONATION) {
-						const donation = await this._repo.insertDonation(
+						const donation = await this._repo.upsertDonation(
 							t,
 							mapToDonation(txn, data.donation, resident),
 						);
@@ -309,7 +309,7 @@ export class TxnService {
 					maptoUpdateTxn(txn, data),
 				);
 				if (isDonation) {
-					const donation = await this._repo.updateDonation(
+					const donation = await this._repo.upsertDonation(
 						t,
 						mapToDonation(txn, data.donation, resident),
 					);

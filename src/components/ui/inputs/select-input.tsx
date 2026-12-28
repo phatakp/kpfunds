@@ -15,6 +15,7 @@ import { cn } from "#/lib/utils";
 import type { SelectOption } from "#/types/common";
 
 type Props = {
+	label?: string;
 	value: string | undefined;
 	setValue: (v: string | undefined) => void;
 	options: SelectOption[];
@@ -28,6 +29,7 @@ type Props = {
 };
 
 export const SelectInput = ({
+	label,
 	value,
 	setValue,
 	options,
@@ -79,7 +81,7 @@ export const SelectInput = ({
 				>
 					{display?.value !== "" && display?.value !== undefined
 						? display.label
-						: ``}
+						: (label ?? ``)}
 
 					<ChevronsUpDown className="ml-2 size-4 shrink-0 text-muted-foreground" />
 				</Button>

@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { useCommitteeTotals } from "#/client/actions/txn.actions";
 import { useJoinMember } from "#/client/actions/users.actions";
 import { Amount } from "#/components/shared/amount";
-import { COMMITTEE, TXN_TYPE } from "#/lib/constants";
+import { COMMITTEE } from "#/lib/constants";
 import { cn, normalizeMoney } from "#/lib/utils";
 import { Route } from "#/routes/__root";
 import type { Committee } from "#/types/enums";
@@ -19,6 +19,14 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
+import {
+	Table,
+	TableBody,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@/components/ui/table";
+import { BalanceRow } from "./balance-row";
 
 type Props = {
 	committee: Committee;
@@ -36,63 +44,27 @@ export function TotalBalance({
 }: Props) {
 	const { auth } = Route.useRouteContext();
 	const isCultural = committee === COMMITTEE.CULTURAL;
-	const { data: totals = [], isLoading } = useCommitteeTotals(committee);
 	const { mutate: becomeMember } = useJoinMember();
-	let currYear: Record<string, any>[] = totals
-		.filter((t) => (isCultural ? t.year === year : t))
-		.sort((a, b) => (a.txnType > b.txnType ? 1 : -1));
-	if (!isCultural) {
-		const grp = Object.groupBy(
-			currYear,
-			(t) =>
-				`${t.committee}_${t.txnType}_${t.donationType}_${t.isAdditional}_${t.isExternal}`,
-		);
-		currYear = Object.entries(grp).map(([_, items]) => {
-			const item = items?.at(0);
-			return {
-				committee: item?.committee,
-				txnType: item?.txnType,
-				year: item?.year,
-				donationType: item?.donationType,
-				isAdditional: item?.isAdditional,
-				isExternal: item?.isExternal,
-				totalBalance: items?.reduce((acc, b) => acc + b.totalBalance, 0) ?? 0,
-			};
-		});
-	}
-
-	const otherYear = totals.filter((t) => t.year !== year);
-
-	const currYearBalance = currYear.reduce((acc, b) => acc + b.totalBalance, 0);
-	const totalDonations = currYear
-		.filter((t) => t.txnType === TXN_TYPE.DONATION)
-		.reduce((acc, b) => acc + b.totalBalance, 0);
-
-	const total = totals.reduce((acc, b) => acc + b.totalBalance, 0);
-
-	const grouped = Object.groupBy(otherYear, (t) => t.year);
-	const otherYearBalance = Object.entries(grouped)
-		.map(([key, items]) => ({
-			year: key,
-			totalBalance: items?.reduce((acc, b) => acc + b.totalBalance, 0) ?? 0,
-		}))
-		.filter((t) => t.totalBalance !== 0);
+	const { data: totals = [], isLoading } = useCommitteeTotals(committee);
+	const currTotal = totals.reduce((acc, b) => acc + b.totalBalance, 0);
 
 	if (isLoading) return <BalanceCardLoader />;
+
+	console.log(totals);
 
 	return (
 		<Card className={cn("w-full card-bg", !hideDetails && "inverted")}>
 			<CardHeader>
 				<CardDescription
 					className={cn(
-						"title capitalize text-lg sm:text-xl text-background/80",
+						"title capitalize text-lg sm:text-xl dark:text-background/80",
 					)}
 				>
 					Current {committee} Balance
 				</CardDescription>
 				<CardTitle>
 					<Amount
-						amount={normalizeMoney(total)}
+						amount={normalizeMoney(currTotal)}
 						containerClass="justify-start"
 						className={cn("text-background")}
 						iconClass={cn("text-background/70")}
@@ -103,65 +75,137 @@ export function TotalBalance({
 			{!hideDetails && (
 				<CardContent className="p-0">
 					{isActiveMember && (
-						<div className="flex flex-col gap-2">
-							{currYear.map((t) => (
-								<>
-									{t.txnType === TXN_TYPE.EXPENSE && (
-										<div className="flex items-center justify-between px-4 bg-input/50 py-1">
-											<span className="text-sm text-secondary-foreground capitalize">
-												{"Total Donations"}
-											</span>
-											<Amount
-												amount={normalizeMoney(totalDonations)}
-												className="text-base md:text-lg text-secondary-foreground"
-												iconClass="text-secondary-foreground size-3"
+						<Table>
+							<TableHeader>
+								<TableRow>
+									<TableHead className="w-full truncate text-background/80 text-base font-semibold">
+										Item
+									</TableHead>
+									<TableHead className="text-right w-fit text-background/80 text-base font-semibold">
+										Amount
+									</TableHead>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{totals.map((bal) => (
+									<>
+										{((isCultural && bal.year === year) || !isCultural) && (
+											<BalanceRow
+												title={`${!isCultural ? "Initial" : `${year} Annual`} Donations`}
+												amount={bal.totalInitial}
+												className="text-background dark:text-primary-foreground"
+												amtClass="text-success dark:text-green-900 font-semibold"
+												iconClass="dark:text-primary-foreground"
 											/>
-										</div>
-									)}
-									<div className="flex items-center justify-between px-4">
-										<span className="text-sm text-background/60 dark:text-muted capitalize font-semibold ">{`${isCultural ? year : !t.donationType && t.isAdditional ? "Additional" : t.isExternal ? "Other External" : t.donationType ? "" : t.txnType === TXN_TYPE.DONATION ? "Initial" : ""} ${t.donationType ? t.donationType : t.isExternal || t.isAdditional ? "" : t.committee} ${t.txnType}s`}</span>
-										<Amount
-											amount={normalizeMoney(Math.abs(t.totalBalance))}
-											className={cn(
-												"text-base md:text-lg",
-												t.totalBalance < 0
-													? "text-destructive"
-													: "text-success dark:text-muted/90",
+										)}
+
+										{((isCultural && bal.year === year) || !isCultural) &&
+											bal.totalExternal !== 0 && (
+												<BalanceRow
+													title={`${!isCultural ? "External" : `${year} External`} Donations`}
+													amount={bal.totalExternal}
+													className="text-background dark:text-primary-foreground"
+													amtClass="text-success dark:text-green-900 font-semibold"
+													iconClass="dark:text-primary-foreground"
+												/>
 											)}
-											iconClass="text-background/70 size-3"
-										/>
-									</div>
-								</>
-							))}
 
-							{isCultural && (
-								<div className="flex items-center justify-between bg-input/50 px-4 py-1">
-									<span className="text-sm text-secondary-foreground capitalize">
-										{`${year} ${"Balance"}`}
-									</span>
-									<Amount
-										amount={normalizeMoney(currYearBalance)}
-										className="text-base text-secondary-foreground"
-										iconClass="text-secondary-foreground size-3"
-									/>
-								</div>
-							)}
+										{((isCultural && bal.year === year) || !isCultural) &&
+											bal.totalItems !== 0 && (
+												<BalanceRow
+													title={`${!isCultural ? "Items" : `${year} Annadaan`} Donations`}
+													amount={bal.totalItems}
+													className="text-background dark:text-primary-foreground"
+													amtClass="text-success dark:text-green-900 font-semibold"
+													iconClass="dark:text-primary-foreground"
+												/>
+											)}
 
-							{isCultural &&
-								otherYearBalance.map((t) => (
-									<div
-										className="flex items-center justify-between px-4"
-										key={`${t.year}`}
-									>
-										<span className="text-sm text-background capitalize">{`${t.year} Balance`}</span>
-										<Amount
-											amount={normalizeMoney(t.totalBalance)}
-											className="text-base text-background"
-											iconClass="text-background/70 size-3"
-										/>
-									</div>
+										{((isCultural && bal.year === year) || !isCultural) &&
+											bal.totalAdditional !== 0 && (
+												<BalanceRow
+													title={`${!isCultural ? "Additional" : `${year} Additional`} Donations`}
+													amount={bal.totalAdditional}
+													className="text-background dark:text-primary-foreground"
+													amtClass="text-success dark:text-green-900 font-semibold"
+													iconClass="dark:text-primary-foreground"
+												/>
+											)}
+
+										{((isCultural && bal.year === year) || !isCultural) &&
+											(bal.totalAdditional !== 0 ||
+												bal.totalExternal !== 0) && (
+												<BalanceRow
+													title={`${!isCultural ? "Total" : `${year} Total`} Donations`}
+													amount={bal.totalDonations}
+													className="text-secondary-foreground bg-input/50 py-1"
+													amtClass="text-secondary-foreground font-semibold"
+													iconClass="text-secondary-foreground"
+												/>
+											)}
+
+										{((isCultural && bal.year === year) || !isCultural) &&
+											bal.totalExpenses !== 0 && (
+												<BalanceRow
+													title={`${!isCultural ? "Total" : `${year} Total`} Expenses`}
+													amount={Math.abs(bal.totalExpenses)}
+													className="text-background dark:text-primary-foreground"
+													amtClass="text-destructive font-semibold"
+													iconClass="dark:text-primary-foreground"
+												/>
+											)}
+
+										{((isCultural && bal.year === year) || !isCultural) &&
+											bal.totalTransfers !== 0 && (
+												<BalanceRow
+													title={`${!isCultural ? "Total" : `${year} Total`} Transfers`}
+													amount={Math.abs(bal.totalTransfers)}
+													className="text-background dark:text-primary-foreground "
+													amtClass={cn(
+														"font-semibold",
+														bal.totalBalance < 0
+															? "text-destructive"
+															: "text-success dark:text-green-900",
+													)}
+													iconClass="dark:text-primary-foreground"
+												/>
+											)}
+
+										{isCultural && bal.year === year && (
+											<BalanceRow
+												title={`${year} Balance`}
+												amount={Math.abs(bal.totalBalance)}
+												className="bg-muted text-muted-background py-1"
+												amtClass={cn(
+													"font-semibold",
+													bal.totalBalance < 0
+														? "text-destructive"
+														: "text-success",
+												)}
+												iconClass="text-muted-foreground"
+											/>
+										)}
+
+										{isCultural &&
+											bal.year !== year &&
+											bal.totalBalance !== 0 && (
+												<BalanceRow
+													title={`${bal.year} Balance`}
+													amount={Math.abs(bal.totalBalance)}
+													className=" text-background dark:text-primary-foreground"
+													amtClass={cn(
+														"font-semibold",
+														bal.totalBalance < 0
+															? "text-destructive"
+															: "text-success dark:text-green-900",
+													)}
+													iconClass="dark:text-primary-foreground"
+												/>
+											)}
+									</>
 								))}
-						</div>
+							</TableBody>
+						</Table>
 					)}
 
 					<div className="px-4">

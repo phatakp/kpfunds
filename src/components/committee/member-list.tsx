@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useMemberTotals } from "#/client/actions/txn.actions";
 import { cn, normalizeMoney } from "#/lib/utils";
 import type { Committee } from "#/types/enums";
+import { DateSelect } from "@/components/shared/date-select";
+import { BalanceCardLoader } from "@/components/shared/loaders/balance-card-loader";
 import {
 	Card,
 	CardContent,
@@ -9,8 +11,6 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
-import { DateSelect } from "../shared/date-select";
-import { BalanceCardLoader } from "../shared/loaders/balance-card-loader";
 import { MemberItem } from "./member-item";
 
 type Props = {
@@ -31,13 +31,16 @@ export function MemberList({
 		committee,
 		date ? new Date(date) : undefined,
 	);
-	const grouped = Object.groupBy(totals, (t) => t.userId);
+	const grouped = Object.groupBy(
+		totals,
+		(t) => `${t.userId}|${t.name}|${t.flat}`,
+	);
 	const users = Object.entries(grouped)
 		.map(([key, items]) => ({
-			userId: key,
-			name: items?.at(0)?.name,
-			flat: items?.at(0)?.flat,
-			items,
+			userId: key.split("|")[0],
+			name: key.split("|")[1],
+			flat: key.split("|")[2],
+			balances: items,
 			total: normalizeMoney(
 				items?.reduce((acc, b) => acc + b.totalBalance, 0) ?? 0,
 			),
@@ -63,17 +66,19 @@ export function MemberList({
 					</div>
 				)}
 
-				{users.map((user, i) => (
-					<MemberItem
-						idx={i}
-						user={user}
-						isMember={isActiveMember}
-						key={user.userId}
-						committee={committee}
-						year={year}
-						asOfDate={date}
-					/>
-				))}
+				{users.map((bal, i) => {
+					return (
+						<MemberItem
+							idx={i}
+							bal={bal}
+							isMember={isActiveMember}
+							key={bal.userId}
+							committee={committee}
+							year={year}
+							asOfDate={date}
+						/>
+					);
+				})}
 			</CardContent>
 		</Card>
 	);

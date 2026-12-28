@@ -4,7 +4,6 @@ import {
 	txnOptions,
 } from "#/client/queries/txn.queries";
 import { TotalBalance } from "#/components/committee/total-balance";
-import { Background } from "#/components/shared/background";
 import { TxnPageLoader } from "#/components/shared/loaders/txn-page-loader";
 import { NotAuthPage } from "#/components/shared/not-authorized-page";
 import { SearchInput } from "#/components/txns/filters/search-input";

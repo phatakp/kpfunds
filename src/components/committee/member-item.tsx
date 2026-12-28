@@ -1,6 +1,6 @@
 import { ChevronRightIcon } from "lucide-react";
 import type { Committee } from "#/types/enums";
-import type { UserBalance } from "#/types/txns";
+import type { Balance } from "#/types/txns";
 import { Amount } from "@/components/shared/amount";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,11 +9,11 @@ import { MemberDetails } from "./member-details";
 
 type Props = {
 	idx: number;
-	user: {
+	bal: {
 		userId: string;
-		name?: string;
-		flat?: string;
-		items?: UserBalance[];
+		name: string;
+		flat: string;
+		balances: Balance[];
 		total: number;
 	};
 	isMember: boolean;
@@ -24,7 +24,7 @@ type Props = {
 
 export function MemberItem({
 	idx,
-	user,
+	bal,
 	isMember,
 	committee,
 	year,
@@ -39,7 +39,7 @@ export function MemberItem({
 				modalTitle={`${committee} Balance Summary`}
 				modalContent={
 					<MemberDetails
-						user={user}
+						bal={bal}
 						committee={committee}
 						year={year}
 						asOfDate={asOfDate}
@@ -48,11 +48,11 @@ export function MemberItem({
 				modalContentClass="px-0 w-full max-w-full"
 			>
 				<div className="flex items-center gap-4">
-					<Badge>{user.flat}</Badge>
-					<span>{user.name}</span>
+					<Badge>{bal.flat}</Badge>
+					<span>{bal.name}</span>
 				</div>
 				<div className="flex items-center gap-2">
-					<Amount amount={user.total} className="text-base" />
+					<Amount amount={bal.total} className="text-base" />
 					<ChevronRightIcon className="text-muted-foreground size-3.5" />
 				</div>
 			</Button>
@@ -64,10 +64,10 @@ export function MemberItem({
 			className="w-full"
 		>
 			<ItemMedia>
-				<Badge>{user.flat}</Badge>
+				<Badge>{bal.flat}</Badge>
 			</ItemMedia>
 			<ItemContent>
-				<ItemTitle>{user.name}</ItemTitle>
+				<ItemTitle>{bal.name}</ItemTitle>
 			</ItemContent>
 		</Item>
 	);

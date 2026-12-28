@@ -28,7 +28,7 @@ export const TXN_KEYS = {
 			filters.txnType,
 			filters.year,
 			filters.building,
-			filters.donationType,
+			filters.donation,
 			filters.month,
 			filters.mine,
 			filters.page,

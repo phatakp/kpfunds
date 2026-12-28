@@ -48,7 +48,7 @@ export function ItemList({ committee, year }: Props) {
 					<div className="col-span-9 grid gap-1">
 						Donation Item Details
 						<span className="text-xs text-muted">
-							Click on row to add to cart
+							Click on cart icon to add to cart
 						</span>
 					</div>
 					<div className="col-span-3 justify-end pr-4 text-right">Amount</div>

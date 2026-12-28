@@ -43,8 +43,8 @@ export const TxnFormProvider = ({
 			description: txn?.description ?? "",
 			remarks: txn?.remarks ?? "",
 			txnType: type,
-			isCashTxn: Boolean(txn?.isCashTxn),
-			isSelfFunded: Boolean(txn?.isSelfFunded),
+			isCashTxn: !!txn?.isCashTxn,
+			isSelfFunded: !!txn?.isSelfFunded,
 			isRecurring: false,
 			userId: txn?.userId ?? userId,
 			dateRange: {
@@ -55,10 +55,10 @@ export const TxnFormProvider = ({
 			donation: {
 				flatId: "",
 				residentId: txn?.donation?.resident?.id ?? "",
-				isExternal: Boolean(txn?.donation?.isExternal),
-				isConfirmed: Boolean(txn?.donation?.isConfirmed),
-				isAdditional: Boolean(txn?.donation?.isAdditional),
-				isItemized: Boolean(txn?.donation?.type) || items.length > 0,
+				isExternal: !!txn?.donation?.isExternal,
+				isConfirmed: !!txn?.donation?.isConfirmed,
+				isAdditional: !!txn?.donation?.isAdditional,
+				isItemized: !!txn?.donation?.type || items.length > 0,
 				bookings: txn?.donation?.bookings
 					? txn.donation.bookings.map((b) => ({
 							id: b.id,

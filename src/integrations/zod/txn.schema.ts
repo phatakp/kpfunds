@@ -1,7 +1,12 @@
 import { createSelectSchema } from "drizzle-zod";
 import z4 from "zod/v4";
 import { donationItemBookings, donationItems, transactions } from "#/db/schema";
-import { BUILDING, COMMITTEE, TXN_TYPE } from "#/lib/constants";
+import {
+	BUILDING,
+	COMMITTEE,
+	DONATION_FILTER,
+	TXN_TYPE,
+} from "#/lib/constants";
 import { emptyToUndefined, optionalEnum } from "#/lib/utils";
 
 export const TxnSchema = createSelectSchema(transactions);
@@ -18,7 +23,10 @@ export const TxnFilterSchema = z4.object({
 		emptyToUndefined,
 		z4.enum(Object.values(BUILDING)).optional(),
 	),
-	donationType: z4.coerce.boolean<boolean>(),
+	donation: z4.preprocess(
+		emptyToUndefined,
+		z4.enum(Object.values(DONATION_FILTER)).optional(),
+	),
 	month: z4.preprocess(emptyToUndefined, z4.string().optional()),
 	query: z4.preprocess(emptyToUndefined, z4.string().optional()),
 	userId: z4.preprocess(emptyToUndefined, z4.string().optional()),

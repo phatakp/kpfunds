@@ -1,10 +1,23 @@
 import { useSelector } from "@tanstack/react-form";
-import { FilterIcon } from "lucide-react";
+import { CheckIcon, FilterIcon } from "lucide-react";
 import { useGetMemberOptions } from "#/client/actions/users.actions";
+import { Button } from "#/components/ui/button";
 import { useTypedAppFormContext } from "#/components/ui/form/hooks";
-import { BUILDING, COMMITTEE, TXN_TYPE } from "#/lib/constants";
+import {
+	BUILDING,
+	COMMITTEE,
+	DONATION_FILTER,
+	TXN_TYPE,
+} from "#/lib/constants";
 import { cn, getEnumOptions } from "#/lib/utils";
 import { Route } from "#/routes/__root";
+import {
+	Field,
+	FieldDescription,
+	FieldLabel,
+	FieldLegend,
+	FieldSet,
+} from "@/components/ui/field";
 import { useTxnFilterFormContext } from "./txn-filter-context";
 
 type Props = {
@@ -16,6 +29,7 @@ export function TxnFilters({ className }: Props) {
 	const form = useTypedAppFormContext({ ...options });
 	const txnType = useSelector(form.store, (state) => state.values.txnType);
 	const committee = useSelector(form.store, (state) => state.values.committee);
+	const donation = useSelector(form.store, (state) => state.values.donation);
 	const isDonation = txnType === TXN_TYPE.DONATION;
 	const isCultural = committee === COMMITTEE.CULTURAL;
 
@@ -27,6 +41,7 @@ export function TxnFilters({ className }: Props) {
 	const years = Array.from({ length: 5 }, (_, i) => config.activeYear - i)
 		.filter((y) => y >= 2025)
 		.map((c) => ({ label: c.toString(), value: c.toString() }));
+
 	return (
 		<div
 			className={cn(
@@ -50,6 +65,7 @@ export function TxnFilters({ className }: Props) {
 							listeners={{
 								onChange: () => {
 									form.setFieldValue("page", 1);
+									form.setFieldValue("query", undefined);
 								},
 							}}
 						>
@@ -64,10 +80,9 @@ export function TxnFilters({ className }: Props) {
 					<form.AppField
 						name={"txnType"}
 						listeners={{
-							onChange: () => {
+							onChange: ({ value }) => {
 								form.setFieldValue("page", 1);
-								form.setFieldValue("donationType", false);
-								form.setFieldValue("query", undefined);
+								if (value) form.setFieldValue("query", undefined);
 							},
 						}}
 					>
@@ -80,13 +95,14 @@ export function TxnFilters({ className }: Props) {
 					</form.AppField>
 				</div>
 
-				{isDonation && (
+				{isDonation && donation !== DONATION_FILTER.EXTERNAL && (
 					<div className={cn("w-fit")}>
 						<form.AppField
 							name={"building"}
 							listeners={{
-								onChange: () => {
+								onChange: ({ value }) => {
 									form.setFieldValue("page", 1);
+									if (value) form.setFieldValue("query", undefined);
 								},
 							}}
 						>
@@ -154,15 +170,43 @@ export function TxnFilters({ className }: Props) {
 				</form.AppField>
 
 				{isDonation && (
-					<form.AppField name={"donationType"}>
-						{(field) => (
-							<field.BooleanInput
-								variant={"default"}
-								label={`Show ${committee === COMMITTEE.CULTURAL ? "Annnadaan" : "Temple Item"} donations only`}
-								orientation={"horizontal"}
-							/>
-						)}
-					</form.AppField>
+					<FieldSet className="w-full mt-8">
+						<FieldLegend variant="legend">Donation Filters</FieldLegend>
+						<FieldDescription>
+							Select one of the option(s) below if required
+						</FieldDescription>
+
+						{Object.values(DONATION_FILTER).map((d) => (
+							<Field key={d} orientation="horizontal" className="">
+								<Button
+									type="button"
+									variant={donation === d ? "default" : "outline"}
+									size={"icon-xs"}
+									onClick={() => {
+										form.setFieldValue(
+											"donation",
+											donation === d ? undefined : d,
+										);
+										form.setFieldValue("page", 1);
+									}}
+								>
+									{donation === d && <CheckIcon />}
+								</Button>
+
+								<FieldLabel
+									htmlFor={`item-${d}`}
+									className="font-normal text-sm"
+								>
+									{d === "external" && `Only external (non-resident) donations`}
+									{d === "additional" &&
+										`Only additional donations from residents`}
+									{d === "initial" && `Only initial donations from residents`}
+									{d === "items" &&
+										`Only ${isCultural ? "Annadaan" : "Temple Item"} donations`}
+								</FieldLabel>
+							</Field>
+						))}
+					</FieldSet>
 				)}
 			</div>
 		</div>
