@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import z4 from "zod/v4";
 import { MemberSchema, NewUserSchema } from "#/integrations/zod/user.schema";
 import {
 	assertAdminMiddleware,
@@ -25,13 +26,17 @@ export const getAllUsers = createServerFn({
 		return await userService.getAllUsers(context.db);
 	});
 
-export const getAllMembers = createServerFn({
+export const getAllActiveMembers = createServerFn({
 	method: "GET",
 })
 	.middleware([baseMiddleware, withMetaLogger("/members")])
-	.validator(MemberSchema.pick({ committee: true }))
+	.validator(
+		MemberSchema.pick({ committee: true }).extend({
+			getAll: z4.boolean().optional(),
+		}),
+	)
 	.handler(async ({ context, data }) => {
-		return await userService.getAllMembers(context.db, data);
+		return await userService.getAllActiveMembers(context.db, data);
 	});
 
 export const isMemberActive = createServerFn({

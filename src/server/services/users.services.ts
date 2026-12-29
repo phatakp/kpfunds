@@ -16,8 +16,11 @@ class UserService {
 		return await this._repo.getAllUsers(tx);
 	}
 
-	async getAllMembers(tx: DbConnection, data: Pick<DBMember, "committee">) {
-		return await this._repo.getAllMembers(tx, data);
+	async getAllActiveMembers(
+		tx: DbConnection,
+		data: Pick<DBMember, "committee"> & { getAll?: boolean },
+	) {
+		return await this._repo.getAllActiveMembers(tx, data);
 	}
 
 	async isMemberActive(

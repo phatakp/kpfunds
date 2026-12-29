@@ -43,7 +43,6 @@ export const Route = createFileRoute("/$committee/transactions")({
 				year: context.config.activeYear,
 				page: 1,
 				mine: false,
-				donationType: false,
 			}),
 		);
 	},

@@ -20,6 +20,7 @@ type Props = {
 export function ItemList({ committee, year }: Props) {
 	const { config } = Route.useRouteContext();
 	const [page, setPage] = useState(1);
+	const [selected, setSelected] = useState<string>("");
 	const [query, setQuery] = useState<string | undefined>(undefined);
 
 	const {
@@ -64,7 +65,14 @@ export function ItemList({ committee, year }: Props) {
 									key={item.id}
 									className={cn("relative", "w-full shadow-sm rounded-none")}
 								>
-									<Accordion.Root type="single" collapsible>
+									<Accordion.Root
+										type="single"
+										collapsible
+										value={selected}
+										onValueChange={() =>
+											setSelected((v) => (v === item.id ? "" : item.id))
+										}
+									>
 										<Accordion.Item value={item.id}>
 											<Accordion.Trigger asChild>
 												<Button

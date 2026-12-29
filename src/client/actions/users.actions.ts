@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-	allMemberOptions,
+	allActiveMemberOptions,
+	allMembers,
 	isMemberOptions,
 	USER_KEYS,
 } from "#/client/queries/users.queries";
@@ -18,8 +19,12 @@ export function useIsMember(committee: Committee) {
 	return useQuery(isMemberOptions(committee));
 }
 
-export function useGetMemberOptions(committee: Committee, userId?: string) {
-	return useQuery(allMemberOptions(committee, userId));
+export function useGetActiveMemberOptions(committee: Committee) {
+	return useQuery(allActiveMemberOptions(committee));
+}
+
+export function useGetAllMembers(committee: Committee) {
+	return useQuery(allMembers(committee));
 }
 
 export function useCreateProfile() {
@@ -92,11 +97,13 @@ export function useUpdateMember() {
 		onError: (error) => {
 			errorToast("Error", error.message ?? "Could not process request");
 		},
-		onSuccess: (data) => {
+		onSuccess: (data, variables) => {
 			queryClient.invalidateQueries({
 				queryKey: USER_KEYS.members(data.committee),
 			});
-			successToast(`Membership updated successfully`);
+			successToast(
+				`Membership ${variables.data.isActive ? "activated" : "deactivated"} successfully`,
+			);
 		},
 	});
 }

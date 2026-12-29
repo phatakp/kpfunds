@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMemberTotals } from "#/client/actions/txn.actions";
 import { cn, normalizeMoney } from "#/lib/utils";
 import type { Committee } from "#/types/enums";
+import type { Balance } from "#/types/txns";
 import { DateSelect } from "@/components/shared/date-select";
 import { BalanceCardLoader } from "@/components/shared/loaders/balance-card-loader";
 import {
@@ -40,9 +41,9 @@ export function MemberList({
 			userId: key.split("|")[0],
 			name: key.split("|")[1],
 			flat: key.split("|")[2],
-			balances: items,
+			balances: items as Balance[],
 			total: normalizeMoney(
-				items?.reduce((acc, b) => acc + b.totalBalance, 0) ?? 0,
+				(items as Balance[])?.reduce((acc, b) => acc + b.totalBalance, 0) ?? 0,
 			),
 		}))
 		.sort((a, b) => b.total - a.total);

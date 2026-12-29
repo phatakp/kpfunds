@@ -6,7 +6,12 @@ import z4 from "zod/v4";
 import type { DBDonationItem, DBResident, DBTxn, DBUser } from "#/db/schema";
 import type { TxnFormSchema } from "#/integrations/zod/txn.schema";
 import type { SelectOption } from "#/types/common";
-import type { Committee } from "#/types/enums";
+import type {
+	Building,
+	Committee,
+	DonationFilter,
+	TxnType,
+} from "#/types/enums";
 import type {
 	BookingRequest,
 	DonationFormValues,
@@ -164,10 +169,7 @@ export const optionalString = z4
 // Helper for optional enums: accepts Enum | "" | undefined, converts "" -> undefined
 export const optionalEnum = <T extends Record<string, string>>(enumObj: T) =>
 	z4
-		.union([
-			z4.enum(Object.values(enumObj) as [T[keyof T], ...T[keyof T][]]),
-			z4.literal(""),
-		])
+		.union([z4.enum(Object.values(enumObj) as [T[keyof T], ...T[keyof T][]])])
 		.transform((val) => (val === "" ? undefined : val))
 		.optional();
 
@@ -349,14 +351,14 @@ export function defaultTxnFilters(committee: Committee, year: number) {
 		committee,
 		year,
 		mine: false as boolean,
-		donationType: false as boolean,
 		isExternal: false as boolean,
 		isAdditional: false as boolean,
 		showInitial: false as boolean,
 		page: 1,
 		month: undefined,
-		txnType: undefined,
-		building: undefined,
+		donation: undefined as DonationFilter | undefined,
+		txnType: undefined as TxnType | undefined,
+		building: undefined as Building | undefined,
 		userId: undefined,
 		query: undefined,
 	} as TxnFilterFormValues;

@@ -64,7 +64,7 @@ function RouteComponent() {
 				</h1>
 			</div>
 
-			<div className="mx-auto md:mx-0">
+			<div className="mx-auto md:mx-0 w-fit">
 				{isActiveMember && committee === COMMITTEE.CULTURAL && (
 					<YearSelect
 						value={year.toString()}

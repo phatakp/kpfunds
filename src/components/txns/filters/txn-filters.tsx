@@ -1,6 +1,6 @@
 import { useSelector } from "@tanstack/react-form";
 import { CheckIcon, FilterIcon } from "lucide-react";
-import { useGetMemberOptions } from "#/client/actions/users.actions";
+import { useGetActiveMemberOptions } from "#/client/actions/users.actions";
 import { Button } from "#/components/ui/button";
 import { useTypedAppFormContext } from "#/components/ui/form/hooks";
 import {
@@ -36,7 +36,7 @@ export function TxnFilters({ className }: Props) {
 	// console.log(form.state.values);
 
 	const { data: memberOptions = [], isLoading } =
-		useGetMemberOptions(committee);
+		useGetActiveMemberOptions(committee);
 
 	const years = Array.from({ length: 5 }, (_, i) => config.activeYear - i)
 		.filter((y) => y >= 2025)

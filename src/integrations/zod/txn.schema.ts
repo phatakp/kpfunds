@@ -19,14 +19,8 @@ export const TxnFilterSchema = z4.object({
 	year: z4.coerce.number<number>(),
 	page: z4.coerce.number<number>(),
 	mine: z4.coerce.boolean<boolean>(),
-	building: z4.preprocess(
-		emptyToUndefined,
-		z4.enum(Object.values(BUILDING)).optional(),
-	),
-	donation: z4.preprocess(
-		emptyToUndefined,
-		z4.enum(Object.values(DONATION_FILTER)).optional(),
-	),
+	building: optionalEnum(BUILDING),
+	donation: optionalEnum(DONATION_FILTER),
 	month: z4.preprocess(emptyToUndefined, z4.string().optional()),
 	query: z4.preprocess(emptyToUndefined, z4.string().optional()),
 	userId: z4.preprocess(emptyToUndefined, z4.string().optional()),

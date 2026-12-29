@@ -9,6 +9,7 @@ import type { Building } from "#/types/enums";
 
 export const CONFIG_KEYS = {
 	all: ["config"] as const,
+	admin: ["config", "admin"] as const,
 	flats: (building?: Building) => ["config", "flats", building] as const,
 	resident: (id: string) => ["config", "resident", id] as const,
 	residents: (flat?: string) => ["config", "residents", flat] as const,
@@ -16,7 +17,7 @@ export const CONFIG_KEYS = {
 
 export const configOptions = () =>
 	queryOptions({
-		queryKey: CONFIG_KEYS.all,
+		queryKey: CONFIG_KEYS.admin,
 		queryFn: getConfigValues,
 	});
 

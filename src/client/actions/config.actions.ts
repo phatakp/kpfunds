@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { errorToast, successToast } from "#/components/ui/toast";
-import { insertResident } from "#/server/functions/config.fn";
+import {
+	insertResident,
+	updateConfigValues,
+} from "#/server/functions/config.fn";
 import type { Building } from "#/types/enums";
 import {
 	CONFIG_KEYS,
@@ -34,6 +37,23 @@ export function useInsertResident() {
 				queryKey: CONFIG_KEYS.residents(data.flatId),
 			});
 			successToast(`Resident created successfully`);
+		},
+	});
+}
+
+export function useUpdateConfig() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: updateConfigValues,
+
+		onError: (error) => {
+			errorToast("Error", error.message ?? "Could not process request");
+		},
+		onSuccess: () => {
+			queryClient.invalidateQueries({
+				queryKey: CONFIG_KEYS.admin,
+			});
+			successToast(`Config updated successfully`);
 		},
 	});
 }

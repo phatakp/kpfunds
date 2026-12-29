@@ -1,6 +1,6 @@
 import { useSelector } from "@tanstack/react-form";
 import { useDeleteTxn } from "#/client/actions/txn.actions";
-import { useGetMemberOptions } from "#/client/actions/users.actions";
+import { useGetActiveMemberOptions } from "#/client/actions/users.actions";
 import { Badge } from "#/components/ui/badge";
 import { useTypedAppFormContext } from "#/components/ui/form/hooks";
 import { useModal } from "#/components/ui/modal";
@@ -63,7 +63,7 @@ export function TxnForm({
 	const items = useCart((state) => state.items);
 
 	const { data: memberOptions = [], isLoading: loading1 } =
-		useGetMemberOptions(committee);
+		useGetActiveMemberOptions(committee);
 
 	const isDonation = txnType === TXN_TYPE.DONATION;
 	const isExpense = txnType === TXN_TYPE.EXPENSE;

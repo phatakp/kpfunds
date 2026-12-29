@@ -1,5 +1,4 @@
 import { ChevronDown, DotSquareIcon, ShoppingCartIcon } from "lucide-react";
-import type { ReactNode } from "react";
 import type { DBDonationItem } from "#/db/schema";
 import { COMMITTEE } from "#/lib/constants";
 import { cn, getDefaultBooking, normalizeMoney } from "#/lib/utils";
@@ -17,15 +16,7 @@ export function ItemListRow({ item, isActive }: Props) {
 	return (
 		<>
 			<div className="col-span-1">
-				<AddtoCartBtn item={item}>
-					{((item.committee === COMMITTEE.CULTURAL && isActive) ||
-						item.committee === COMMITTEE.TEMPLE) &&
-					item.isAvailable ? (
-						<ShoppingCartIcon />
-					) : (
-						<DotSquareIcon />
-					)}
-				</AddtoCartBtn>
+				<AddtoCartBtn item={item} isActive={isActive} />
 			</div>
 			<div className="col-span-9 flex-col justify-center truncate gap-1">
 				<div className="text-foreground flex items-center gap-3 capitalize truncate">
@@ -45,12 +36,12 @@ export function ItemListRow({ item, isActive }: Props) {
 
 function AddtoCartBtn({
 	item,
+	isActive,
 	className,
-	children,
 }: {
 	item: DBDonationItem;
+	isActive: boolean;
 	className?: string;
-	children: ReactNode;
 }) {
 	const addToCart = useCart((state) => state.addToCart);
 
@@ -67,10 +58,19 @@ function AddtoCartBtn({
 				"w-full justify-center items-start flex-col h-auto",
 				className,
 			)}
-			disabled={!item.isAvailable}
+			disabled={
+				!item.isAvailable ||
+				(item.committee === COMMITTEE.CULTURAL && !isActive)
+			}
 			onClick={handleClick}
 		>
-			{children}
+			{((item.committee === COMMITTEE.CULTURAL && isActive) ||
+				item.committee === COMMITTEE.TEMPLE) &&
+			item.isAvailable ? (
+				<ShoppingCartIcon />
+			) : (
+				<DotSquareIcon />
+			)}
 		</Button>
 	);
 }
